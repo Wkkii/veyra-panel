@@ -33,7 +33,9 @@ type clashProxy struct {
 
 	Password string `yaml:"password,omitempty"`
 	Cipher   string `yaml:"cipher,omitempty"`
-	AlterID  int    `yaml:"alterId,omitempty"`
+	// Pointer so VMess alterId 0 is emitted: mihomo rejects a vmess proxy
+	// with alterId unset rather than defaulting it.
+	AlterID *int `yaml:"alterId,omitempty"`
 
 	// WireGuard (mihomo form).
 	PrivateKey string   `yaml:"private-key,omitempty"`
@@ -148,6 +150,8 @@ func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 		case store.ProtoVMess:
 			p.Type = "vmess"
 			p.UUID = e.UUID
+			alterID := 0
+			p.AlterID = &alterID
 			p.Cipher = "auto"
 			p.Network = "tcp"
 			p.TLS = true
