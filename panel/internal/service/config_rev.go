@@ -41,14 +41,14 @@ func ConfigRev(cfg *singbox.Config, xray json.RawMessage) (string, error) {
 // xray says whether the node is sent its Xray part, which it is only when it
 // offered xray, and xrayUnlock whether that part carries the unlock routing
 // (see NodeXrayConfig).
-func (s *Service) NodeConfigRev(nodeID int64, xray, xrayUnlock bool) (string, error) {
+func (s *Service) NodeConfigRev(nodeID int64, xray, xrayUnlock bool, xrayUserUnlock ...bool) (string, error) {
 	cfg, err := s.NodeConfig(nodeID)
 	if err != nil {
 		return "", err
 	}
 	var x json.RawMessage
 	if xray {
-		if x, err = s.NodeXrayConfig(nodeID, xrayUnlock); err != nil {
+		if x, err = s.NodeXrayConfig(nodeID, xrayUnlock, len(xrayUserUnlock) > 0 && xrayUserUnlock[0]); err != nil {
 			return "", err
 		}
 	}

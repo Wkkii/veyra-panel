@@ -70,8 +70,8 @@ func TestAnInFlightReportAcknowledgedAfterRetireIsNotCountedTwice(t *testing.T) 
 	g := c.generation()
 
 	wantDelta(t, c.delta(g, usage{"a": u(10, 0)}), usage{"a": u(10, 0)}) // in flight
-	c.retire(usage{"a": u(12, 0)})                                     // 2 more before stop
-	c.commit()                                                          // the in-flight report landed
+	c.retire(usage{"a": u(12, 0)})                                       // 2 more before stop
+	c.commit()                                                           // the in-flight report landed
 
 	g = c.generation()
 	wantDelta(t, c.delta(g, usage{}), usage{"a": u(2, 0)})

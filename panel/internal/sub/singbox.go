@@ -26,6 +26,7 @@ const (
 // rulesBase is the origin the rule sets are downloaded from: the panel.
 func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) {
 	outbounds := make([]singbox.ClientOutbound, 0, len(entries)+12)
+	var endpoints []singbox.Endpoint
 	kept := make([]Entry, 0, len(entries))
 
 	for _, e := range entries {
@@ -72,6 +73,34 @@ func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) 
 				ob.ServerPorts = strings.Split(strings.ReplaceAll(e.HopPorts, "-", ":"), ",")
 				ob.HopInterval = e.HopInterval
 			}
+		case store.ProtoTrojan:
+			ob.Type = "trojan"
+			ob.Password = e.Password
+			ob.TLS = &singbox.ClientTLS{
+				Enabled: true, ServerName: e.SNI, ALPN: []string{"h2", "http/1.1"},
+				UTLS: &singbox.UTLS{Enabled: true, Fingerprint: fpOr(e.FP)},
+			}
+		case store.ProtoVMess:
+			ob.Type = "vmess"
+			ob.UUID = e.UUID
+			ob.Security = "auto"
+			ob.TLS = &singbox.ClientTLS{
+				Enabled: true, ServerName: e.SNI,
+				UTLS: &singbox.UTLS{Enabled: true, Fingerprint: fpOr(e.FP)},
+			}
+		case store.ProtoWireGuard:
+			// An endpoint, named like an outbound so groups can select it.
+			endpoints = append(endpoints, singbox.Endpoint{
+				Type: "wireguard", Tag: e.Name, MTU: 1280,
+				Address: []string{e.WGAddress + "/32"}, PrivateKey: e.WGPrivateKey,
+				Peers: []singbox.EndpointPeer{{
+					Address: e.Address, Port: e.Port, PublicKey: e.WGPublicKey,
+					AllowedIPs: []string{"0.0.0.0/0"},
+					PersistentKeepaliveInterval: 25,
+				}},
+			})
+			kept = append(kept, e)
+			continue
 		case store.ProtoShadowsocks:
 			ob.Type = "shadowsocks"
 			ob.Method = e.Method
@@ -130,6 +159,7 @@ func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) 
 			Type: "mixed", Tag: "mixed-in", Listen: "127.0.0.1", ListenPort: 2080,
 		}},
 		Outbounds: outbounds,
+		Endpoints: endpoints,
 		Route: &singbox.Route{
 			Rules:   append([]singbox.RouteRule{{IPIsPriv: true, Outbound: tagDirect}}, rules...),
 			RuleSet: sets,

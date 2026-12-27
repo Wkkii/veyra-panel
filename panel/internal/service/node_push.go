@@ -21,7 +21,7 @@ const (
 // Inbound user lists are left empty on purpose. Users travel in their own
 // message so that adding or removing one is a hot swap rather than a listener
 // rebuild — a rebuild drops every live connection on that inbound.
-func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
+func (s *Service) NodeConfig(nodeID int64, wireguard ...bool) (*singbox.Config, error) {
 	node, err := s.st.Node(nodeID)
 	if err != nil {
 		return nil, err
@@ -67,7 +67,7 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 	// serves for other nodes. An exit listener is exempt from the rules like a
 	// relay: what arrives on it was routed by the node that sent it, and
 	// routing it again here could send it straight back.
-	unlock, err := s.unlockFor(node)
+	unlock, err := s.unlockFor(node, len(wireguard) > 0 && wireguard[0])
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +106,7 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 		Inbounds: make([]singbox.Inbound, 0, len(inbounds)),
 		// direct first: it is where everything no rule routes goes.
 		Outbounds: append([]singbox.Outbound{direct}, unlock.outbounds...),
+		Endpoints: unlock.endpoints,
 		DNS:       dns,
 		Route:     route,
 		Experimental: &singbox.Experimental{
@@ -130,6 +131,19 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 		if err := json.Unmarshal([]byte(in.Config), &sb); err != nil {
 			return nil, fmt.Errorf("inbound %s: stored config is not valid JSON: %w", in.Tag, err)
 		}
+		if in.Protocol == store.ProtoWireGuard {
+			// An endpoint, not an inbound. A node built without WireGuard
+			// would refuse the whole config, so it simply does not get one.
+			if len(wireguard) == 0 || !wireguard[0] {
+				continue
+			}
+			ep, err := s.wgEndpoint(in, sb)
+			if err != nil {
+				return nil, err
+			}
+			cfg.Endpoints = append(cfg.Endpoints, ep)
+			continue
+		}
 		sb.Users = nil
 		cfg.Inbounds = append(cfg.Inbounds, sb)
 	}
@@ -145,9 +159,18 @@ func (s *Service) NodeConfig(nodeID int64) (*singbox.Config, error) {
 		for _, in := range cfg.Inbounds {
 			taken[in.ListenPort] = true
 		}
+		port := xrayBridgePort(taken)
 		cfg.Inbounds = append(cfg.Inbounds, singbox.Inbound{
-			Type: "socks", Tag: xrayBridgeTag, Listen: "127.0.0.1", ListenPort: xrayBridgePort(taken),
+			Type: "socks", Tag: xrayBridgeTag, Listen: "127.0.0.1", ListenPort: port,
 		})
+		taken[port] = true
+		for _, user := range unlock.bridgeUsers {
+			port = xrayBridgePort(taken)
+			cfg.Inbounds = append(cfg.Inbounds, singbox.Inbound{
+				Type: "socks", Tag: xrayUserBridgeTag(user), Listen: "127.0.0.1", ListenPort: port,
+			})
+			taken[port] = true
+		}
 	}
 	return cfg, nil
 }
@@ -173,7 +196,7 @@ func hasXrayInbound(inbounds []*store.Inbound) bool {
 // unlock says the node offered xray_unlock, and so takes the outbound and
 // unlock rule that hand the unlock routing's sites to sing-box. A node that
 // did not is sent neither, and its Xray inbounds go straight out.
-func (s *Service) NodeXrayConfig(nodeID int64, unlock bool) (json.RawMessage, error) {
+func (s *Service) NodeXrayConfig(nodeID int64, unlock bool, userUnlock ...bool) (json.RawMessage, error) {
 	node, err := s.st.Node(nodeID)
 	if err != nil {
 		return nil, err
@@ -203,15 +226,41 @@ func (s *Service) NodeXrayConfig(nodeID int64, unlock bool) (json.RawMessage, er
 		if err != nil {
 			return nil, err
 		}
+		bridges := map[string]int{}
 		for _, in := range cfg.Inbounds {
-			if in.Tag != xrayBridgeTag {
-				continue
-			}
-			part.Outbounds = []json.RawMessage{xrayBridgeOutbound(in.ListenPort)}
+			bridges[in.Tag] = in.ListenPort
+		}
+		if port, ok := bridges[xrayBridgeTag]; ok {
+			part.Outbounds = []json.RawMessage{xrayBridgeOutbound(port)}
 			if len(plan.domains) > 0 {
 				part.Unlock = []xrayUnlockRule{{
 					DomainSuffix: dedupe(plan.domains), Outbound: xrayUnlockOutbound,
 				}}
+			}
+			// User-scoped rules go first, to each user's own bridge, and
+			// only to a node that offered the capability: an older node
+			// would drop the user matcher and send everyone that way.
+			if len(userUnlock) > 0 && userUnlock[0] {
+				var scoped []xrayUnlockRule
+				for _, user := range plan.bridgeUsers {
+					uport, ok := bridges[xrayUserBridgeTag(user)]
+					if !ok || len(plan.userDomains[user]) == 0 {
+						continue
+					}
+					tag := xrayUnlockOutbound + "-" + user
+					raw, _ := json.Marshal(map[string]any{
+						"tag": tag, "protocol": "socks",
+						"settings": map[string]any{
+							"servers": []map[string]any{{"address": "127.0.0.1", "port": uport}},
+						},
+					})
+					part.Outbounds = append(part.Outbounds, raw)
+					scoped = append(scoped, xrayUnlockRule{
+						DomainSuffix: dedupe(plan.userDomains[user]), Outbound: tag,
+						Users: []string{user},
+					})
+				}
+				part.Unlock = append(scoped, part.Unlock...)
 			}
 			if plan.ipv4Exit {
 				part.UnlockAll = xrayUnlockOutbound
@@ -290,7 +339,9 @@ func (s *Service) NodeUsers(nodeID int64) (map[string][]singbox.User, error) {
 	out := make(map[string][]singbox.User, len(inbounds))
 
 	for _, in := range inbounds {
-		if !in.Enabled {
+		if !in.Enabled || in.Protocol == store.ProtoWireGuard {
+			// WireGuard peers are in the endpoint config itself; there is
+			// no user list to hot-swap.
 			continue
 		}
 		// The flow has to match what the inbound's subscriptions tell clients,
@@ -336,8 +387,10 @@ func singboxUser(u *store.User, protocol string) (singbox.User, bool) {
 		return singbox.User{Name: u.Name, UUID: u.VlessUUID, Flow: FlowVision}, true
 	case store.ProtoTUIC:
 		return singbox.User{Name: u.Name, UUID: u.VlessUUID, Password: u.Password}, true
-	case store.ProtoAnyTLS, store.ProtoHysteria2:
+	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTrojan:
 		return singbox.User{Name: u.Name, Password: u.Password}, true
+	case store.ProtoVMess:
+		return singbox.User{Name: u.Name, UUID: u.VlessUUID}, true
 	case store.ProtoShadowsocks:
 		return singbox.User{Name: u.Name, Password: u.SSPassword}, true
 	default:

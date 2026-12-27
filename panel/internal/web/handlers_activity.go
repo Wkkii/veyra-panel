@@ -70,14 +70,14 @@ func (s *Server) getUserActivity(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.page(w, r, "activity", map[string]any{
-		"User":       u,
-		"Rows":       rows,
-		"Hours":      activityHours,
-		"Peak":       peak,
-		"Threshold":  suspiciousPeers,
-		"LiveIPs":    s.nodes.UserIPCounts()[u.Name],
-		"Retention":  s.svc.ActivityRetentionDays(),
-		"Page":       "users",
-		"CSRFToken":  s.csrf.csrfValue(r),
+		"User":      u,
+		"Rows":      rows,
+		"Hours":     activityHours,
+		"Peak":      peak,
+		"Threshold": suspiciousPeers,
+		"LiveIPs":   s.nodes.UserIPCounts()[u.Name],
+		"Retention": s.svc.ActivityRetentionDays(),
+		"Page":      "users",
+		"CSRFToken": s.csrf.csrfValue(r),
 	})
 }

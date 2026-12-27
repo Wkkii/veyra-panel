@@ -373,6 +373,9 @@ func (e *Engine) UpdateUsers(ctx context.Context, data proto.UsersData) error {
 			continue
 		}
 		inbound, ok := manager.Get(tag)
+		if ok && inbound.Type() == C.TypeWireGuard {
+			continue
+		}
 		if !ok {
 			// The panel may know about an inbound this instance does not yet
 			// have, between a config push and its apply. Not fatal.
@@ -488,6 +491,27 @@ func applyUsers(inbound adapter.Inbound, users []proto.User) error {
 			list = append(list, option.ShadowsocksUser{Name: x.Name, Password: x.Password})
 		}
 		return u.UpdateUsersByOptions(list)
+
+	case C.TypeTrojan:
+		u, ok := inbound.(adapter.UpdatableInbound[option.TrojanUser])
+		if !ok {
+			return fmt.Errorf("this sing-box build cannot hot-swap trojan users")
+		}
+		list := make([]option.TrojanUser, 0, len(users))
+		for _, x := range users {
+			list = append(list, option.TrojanUser{Name: x.Name, Password: x.Password})
+		}
+		return u.UpdateUsers(list)
+	case C.TypeVMess:
+		u, ok := inbound.(adapter.UpdatableInbound[option.VMessUser])
+		if !ok {
+			return fmt.Errorf("this sing-box build cannot hot-swap vmess users")
+		}
+		list := make([]option.VMessUser, 0, len(users))
+		for _, x := range users {
+			list = append(list, option.VMessUser{Name: x.Name, UUID: x.UUID})
+		}
+		return u.UpdateUsers(list)
 
 	default:
 		return fmt.Errorf("unsupported inbound type %q", inbound.Type())

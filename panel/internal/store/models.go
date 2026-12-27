@@ -13,6 +13,9 @@ const (
 	ProtoVLESS       = "vless"
 	ProtoAnyTLS      = "anytls"
 	ProtoShadowsocks = "shadowsocks"
+	ProtoTrojan      = "trojan"
+	ProtoVMess       = "vmess"
+	ProtoWireGuard   = "wireguard"
 )
 
 // CoreXray in inbounds.core runs the inbound in Xray beside sing-box on its

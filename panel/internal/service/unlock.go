@@ -31,6 +31,7 @@ const settingUnlock = "unlock"
 // Exit kinds.
 const (
 	ExitSOCKS       = "socks"
+	ExitHTTP        = "http"
 	ExitShadowsocks = "shadowsocks"
 	ExitVLESS       = "vless"
 	// ExitNode is another node of this panel. The panel opens a Shadowsocks
@@ -40,15 +41,22 @@ const (
 	// resolver, which answers with an address of its own in the region it
 	// unlocks. The connection still leaves from the node.
 	ExitDNS = "dns"
+	// ExitWarp is a Cloudflare WARP tunnel the node dials itself.
+	ExitWarp = "warp"
+	// ExitImport is one proxy picked from an external subscription.
+	ExitImport = "import"
 )
 
 // ExitKinds is the menu on the exits page, in display order.
 var ExitKinds = []ProtocolChoice{
 	{ExitSOCKS, "SOCKS5"},
+	{ExitHTTP, "HTTP"},
 	{ExitShadowsocks, "Shadowsocks"},
 	{ExitVLESS, "VLESS"},
 	{ExitNode, "本面板节点"},
 	{ExitDNS, "DNS 解锁"},
+	{ExitWarp, "Cloudflare WARP"},
+	{ExitImport, "外部订阅导入"},
 }
 
 // ExitSSMethods are the Shadowsocks methods an exit may use.
@@ -92,6 +100,22 @@ type Exit struct {
 	// multi-user listener, which is what lets it change users in place.
 	ServerKey string `json:"server_key,omitempty"`
 	UserKey   string `json:"user_key,omitempty"`
+
+	// ExitWarp: the registered device. PrivateKey and Token are credentials;
+	// they are never rendered back into a page.
+	WarpPrivateKey string `json:"warp_private_key,omitempty"`
+	WarpAddressV4  string `json:"warp_address_v4,omitempty"`
+	WarpAddressV6  string `json:"warp_address_v6,omitempty"`
+	WarpPeerKey    string `json:"warp_peer_key,omitempty"`
+	WarpReserved   []int  `json:"warp_reserved,omitempty"`
+	WarpDeviceID   string `json:"warp_device_id,omitempty"`
+	WarpToken      string `json:"warp_token,omitempty"`
+
+	// ExitImport. ImportURL may carry a token and ImportOutbound carries the
+	// proxy credentials; neither is ever rendered back into a page.
+	ImportURL      string            `json:"import_url,omitempty"`
+	ImportName     string            `json:"import_name,omitempty"`
+	ImportOutbound *singbox.Outbound `json:"import_outbound,omitempty"`
 }
 
 // Summary is how an exit is described in a list.
@@ -101,11 +125,18 @@ func (e Exit) Summary() string {
 		return fmt.Sprintf("本面板节点 #%d，端口 %d", e.NodeID, e.Port)
 	case ExitDNS:
 		return "DNS " + e.dnsAddr()
+	case ExitWarp:
+		return "Cloudflare WARP"
+	case ExitImport:
+		return "外部订阅 · " + e.ImportName
 	case ExitVLESS:
 		return fmt.Sprintf("VLESS %s（%s）", net.JoinHostPort(e.Server, strconv.Itoa(e.Port)), e.Security)
 	case ExitShadowsocks:
 		return fmt.Sprintf("Shadowsocks %s（%s）", net.JoinHostPort(e.Server, strconv.Itoa(e.Port)), e.Method)
 	default:
+		if e.Kind == ExitHTTP {
+			return "HTTP " + net.JoinHostPort(e.Server, strconv.Itoa(e.Port))
+		}
 		return "SOCKS5 " + net.JoinHostPort(e.Server, strconv.Itoa(e.Port))
 	}
 }
@@ -124,6 +155,11 @@ type UnlockRule struct {
 	ExitID   int64    `json:"exit_id"`
 	Services []string `json:"services,omitempty"`
 	Domains  []string `json:"domains,omitempty"`
+	// Users, when set, scopes the rule to those panel users (by name, the
+	// identity inbounds authenticate as). A user-scoped rule is evaluated
+	// before unscoped ones, so one user can land through a different exit
+	// than the rest of the node. Empty means every user.
+	Users []string `json:"users,omitempty"`
 }
 
 // Unlock is everything the unlock routing stores: the exits, and each node's
@@ -396,7 +432,7 @@ func (s *Service) checkExit(e *Exit, old Exit, u Unlock) error {
 	}
 
 	switch e.Kind {
-	case ExitSOCKS:
+	case ExitSOCKS, ExitHTTP:
 		e.Method, e.UUID, e.Flow, e.Security, e.SNI, e.PublicKey, e.ShortID = "", "", "", "", "", "", ""
 		return proxy()
 
@@ -510,6 +546,39 @@ func (s *Service) checkExit(e *Exit, old Exit, u Unlock) error {
 		}
 		return nil
 
+	case ExitWarp:
+		*e = Exit{ID: e.ID, Name: e.Name, Kind: ExitWarp,
+			WarpPrivateKey: old.WarpPrivateKey, WarpAddressV4: old.WarpAddressV4,
+			WarpAddressV6: old.WarpAddressV6, WarpPeerKey: old.WarpPeerKey,
+			WarpReserved: old.WarpReserved, WarpDeviceID: old.WarpDeviceID,
+			WarpToken: old.WarpToken}
+		if old.Kind != ExitWarp || e.WarpPrivateKey == "" {
+			reg, err := registerWarp()
+			if err != nil {
+				return err
+			}
+			e.WarpPrivateKey, e.WarpAddressV4, e.WarpAddressV6 = reg.PrivateKey, reg.AddressV4, reg.AddressV6
+			e.WarpPeerKey, e.WarpReserved = reg.PeerKey, reg.Reserved
+			e.WarpDeviceID, e.WarpToken = reg.DeviceID, reg.Token
+		}
+		return nil
+
+	case ExitImport:
+		url, name := strings.TrimSpace(e.ImportURL), strings.TrimSpace(e.ImportName)
+		if url == "" {
+			url = old.ImportURL
+		}
+		if url == "" {
+			return invalid("导入出口需要订阅链接")
+		}
+		out, picked, err := fetchImportExit(url, name)
+		if err != nil {
+			return err
+		}
+		*e = Exit{ID: e.ID, Name: e.Name, Kind: ExitImport,
+			ImportURL: url, ImportName: picked, ImportOutbound: out}
+		return nil
+
 	default:
 		return invalid("未知的出口类型 %q", e.Kind)
 	}
@@ -573,6 +642,12 @@ func (s *Service) SetNodeUnlock(nodeID int64, rules []UnlockRule) error {
 	}
 	owner := map[string]string{}
 	var kept []UnlockRule
+	knownUsers := map[string]bool{}
+	if users, err := s.st.Users(); err == nil {
+		for _, u := range users {
+			knownUsers[u.Name] = true
+		}
+	}
 	for _, r := range rules {
 		e, ok := u.Exit(r.ExitID)
 		if !ok {
@@ -582,23 +657,38 @@ func (s *Service) SetNodeUnlock(nodeID int64, rules []UnlockRule) error {
 			return invalid("出口 %s 就是这台节点自己", e.Name)
 		}
 		r.Domains = cleanDomains(r.Domains)
+		var scoped []string
+		for _, name := range r.Users {
+			for _, f := range strings.FieldsFunc(name, func(c rune) bool {
+				return c == ',' || c == ' ' || c == '\n' || c == '\r' || c == '\t'
+			}) {
+				if !knownUsers[f] {
+					return invalid("没有用户 %q", f)
+				}
+				if !slices.Contains(scoped, f) {
+					scoped = append(scoped, f)
+				}
+			}
+		}
+		r.Users = scoped
+		scope := strings.Join(scoped, ",")
 		var services []string
 		for _, key := range r.Services {
 			svc, ok := unlockService(key)
 			if !ok {
 				return invalid("未知的服务 %q", key)
 			}
-			if prev, dup := owner["svc:"+key]; dup && prev != e.Name {
+			if prev, dup := owner[scope+"|svc:"+key]; dup && prev != e.Name {
 				return invalid("%s 同时选了 %s 和 %s 两个出口", svc.Name, prev, e.Name)
 			}
-			owner["svc:"+key] = e.Name
+			owner[scope+"|svc:"+key] = e.Name
 			services = append(services, key)
 		}
 		for _, d := range r.Domains {
-			if prev, dup := owner[d]; dup && prev != e.Name {
+			if prev, dup := owner[scope+"|"+d]; dup && prev != e.Name {
 				return invalid("%s 同时选了 %s 和 %s 两个出口", d, prev, e.Name)
 			}
-			owner[d] = e.Name
+			owner[scope+"|"+d] = e.Name
 		}
 		r.Services = services
 		if len(r.Services) == 0 && len(r.Domains) == 0 {
@@ -625,6 +715,7 @@ func (s *Service) SetNodeUnlock(nodeID int64, rules []UnlockRule) error {
 type unlockPlan struct {
 	// outbounds and dns are what the rules send to.
 	outbounds []singbox.Outbound
+	endpoints []singbox.Endpoint
 	dns       *singbox.ServerDNS
 	// rules go after the policy's: a site the policy blocks stays blocked,
 	// whichever exit it would have gone through.
@@ -632,6 +723,15 @@ type unlockPlan struct {
 	// domains is every domain the rules match, which is what Xray's inbounds
 	// hand to sing-box (see bridge).
 	domains []string
+
+	// bridgeUsers are the users with a user-scoped rule. Xray inbounds hand
+	// their traffic to sing-box over loopback SOCKS bridges, which would lose
+	// who connected; each such user gets their own bridge listener so the
+	// identity survives as the inbound tag.
+	bridgeUsers []string
+	// userDomains is, per user, the domains their scoped rules match, for
+	// the Xray side's routing rules.
+	userDomains map[string][]string
 
 	// ipv4Exit says the node sends IPv4-only sites through an exit. Xray
 	// cannot tell those apart itself, so it hands sing-box everything.
@@ -653,6 +753,9 @@ func unlockOutboundTag(exitID int64) string { return fmt.Sprintf("unlock-%d", ex
 func unlockDNSTag(exitID int64) string      { return fmt.Sprintf("unlock-dns-%d", exitID) }
 func exitInboundTag(exitID int64) string    { return fmt.Sprintf("veyra-exit-%d", exitID) }
 
+// xrayUserBridgeTag is one user's own loopback bridge listener.
+func xrayUserBridgeTag(user string) string { return xrayBridgeTag + "-" + user }
+
 const (
 	// xrayBridgeTag is the loopback SOCKS listener Xray's inbounds hand the
 	// unlock routing's sites to, so sing-box routes them as it does its own.
@@ -669,7 +772,8 @@ const (
 // unlockFor builds node's unlock routing. A node that is off serves no exits
 // and needs no routing; an exit whose node is gone or off is skipped, so its
 // sites go straight out rather than nowhere.
-func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
+func (s *Service) unlockFor(node *store.Node, wireguard ...bool) (unlockPlan, error) {
+	wgOK := len(wireguard) > 0 && wireguard[0]
 	var plan unlockPlan
 	if !node.Enabled {
 		return plan, nil
@@ -705,7 +809,14 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 
 	seen := map[int64]bool{}
 	var dnsDomains []string
-	for _, r := range u.Nodes[node.ID] {
+	// User-scoped rules first: they are the exception, the unscoped rule
+	// for the same domains is everyone else's default.
+	rules := append([]UnlockRule(nil), u.Nodes[node.ID]...)
+	sort.SliceStable(rules, func(i, j int) bool {
+		return len(rules[i].Users) > 0 && len(rules[j].Users) == 0
+	})
+	var bridgeRules, scopedRules, plainRules []singbox.ServerRouteRule
+	for _, r := range rules {
 		e, ok := u.Exit(r.ExitID)
 		if !ok {
 			continue
@@ -734,9 +845,41 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 					Type: "udp", Tag: unlockDNSTag(e.ID), Server: e.Server, ServerPort: e.Port,
 				})
 			}
-			plan.rules = append(plan.rules, singbox.ServerRouteRule{
-				DomainSuffix: domains, Action: "resolve", Server: unlockDNSTag(e.ID),
+			plainRules = append(plainRules, singbox.ServerRouteRule{
+				DomainSuffix: domains, AuthUser: r.Users, Action: "resolve", Server: unlockDNSTag(e.ID),
 			})
+		case ExitWarp:
+			if !wgOK {
+				// A node built without WireGuard would refuse the whole
+				// config; its WARP sites go straight out instead.
+				continue
+			}
+			tag := unlockOutboundTag(e.ID)
+			if !seen[e.ID] {
+				plan.endpoints = append(plan.endpoints, warpEndpoint(e))
+			}
+			if len(r.Users) > 0 {
+				scopedRules = append(scopedRules, singbox.ServerRouteRule{
+					DomainSuffix: domains, AuthUser: r.Users, Action: "route", Outbound: tag,
+				})
+				for _, user := range r.Users {
+					if !slices.Contains(plan.bridgeUsers, user) {
+						plan.bridgeUsers = append(plan.bridgeUsers, user)
+					}
+					bridgeRules = append(bridgeRules, singbox.ServerRouteRule{
+						Inbound: []string{xrayUserBridgeTag(user)}, DomainSuffix: domains,
+						Action: "route", Outbound: tag,
+					})
+					if plan.userDomains == nil {
+						plan.userDomains = map[string][]string{}
+					}
+					plan.userDomains[user] = append(plan.userDomains[user], domains...)
+				}
+			} else {
+				plainRules = append(plainRules, singbox.ServerRouteRule{
+					DomainSuffix: domains, Action: "route", Outbound: tag,
+				})
+			}
 		default:
 			out, ok := exitOutbound(e, byID)
 			if !ok {
@@ -745,9 +888,28 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 			if !seen[e.ID] {
 				plan.outbounds = append(plan.outbounds, out)
 			}
-			plan.rules = append(plan.rules, singbox.ServerRouteRule{
-				DomainSuffix: domains, Action: "route", Outbound: out.Tag,
-			})
+			if len(r.Users) > 0 {
+				scopedRules = append(scopedRules, singbox.ServerRouteRule{
+					DomainSuffix: domains, AuthUser: r.Users, Action: "route", Outbound: out.Tag,
+				})
+				for _, user := range r.Users {
+					if !slices.Contains(plan.bridgeUsers, user) {
+						plan.bridgeUsers = append(plan.bridgeUsers, user)
+					}
+					bridgeRules = append(bridgeRules, singbox.ServerRouteRule{
+						Inbound: []string{xrayUserBridgeTag(user)}, DomainSuffix: domains,
+						Action: "route", Outbound: out.Tag,
+					})
+					if plan.userDomains == nil {
+						plan.userDomains = map[string][]string{}
+					}
+					plan.userDomains[user] = append(plan.userDomains[user], domains...)
+				}
+			} else {
+				plainRules = append(plainRules, singbox.ServerRouteRule{
+					DomainSuffix: domains, Action: "route", Outbound: out.Tag,
+				})
+			}
 		}
 		seen[e.ID] = true
 		plan.domains = append(plan.domains, domains...)
@@ -755,6 +917,10 @@ func (s *Service) unlockFor(node *store.Node) (unlockPlan, error) {
 			dnsDomains = append(dnsDomains, domains...)
 		}
 	}
+
+	plan.rules = append(plan.rules, bridgeRules...)
+	plan.rules = append(plan.rules, scopedRules...)
+	plan.rules = append(plan.rules, plainRules...)
 
 	if id := u.IPv4Exits[node.ID]; id != 0 {
 		if e, ok := u.Exit(id); ok && e.Kind != ExitDNS {
@@ -848,6 +1014,9 @@ func exitOutbound(e Exit, nodes map[int64]*store.Node) (singbox.Outbound, bool) 
 	case ExitSOCKS:
 		out.Type, out.Version = "socks", "5"
 		out.Username, out.Password = e.Username, e.Password
+	case ExitHTTP:
+		out.Type = "http"
+		out.Username, out.Password = e.Username, e.Password
 	case ExitShadowsocks:
 		out.Type, out.Method, out.Password = "shadowsocks", e.Method, e.Password
 	case ExitVLESS:
@@ -862,6 +1031,13 @@ func exitOutbound(e Exit, nodes map[int64]*store.Node) (singbox.Outbound, bool) 
 		case "tls":
 			out.TLS = &singbox.OutboundTLS{Enabled: true, ServerName: e.SNI}
 		}
+	case ExitImport:
+		if e.ImportOutbound == nil {
+			return singbox.Outbound{}, false
+		}
+		out = *e.ImportOutbound
+		out.Tag = unlockOutboundTag(e.ID)
+		return out, true
 	case ExitNode:
 		n, ok := nodes[e.NodeID]
 		if !ok || !n.Enabled || strings.TrimSpace(n.Address) == "" {
@@ -875,6 +1051,28 @@ func exitOutbound(e Exit, nodes map[int64]*store.Node) (singbox.Outbound, bool) 
 		return singbox.Outbound{}, false
 	}
 	return out, true
+}
+
+// warpEndpoint is the WireGuard endpoint a WARP exit runs as. The peer
+// address is Cloudflare's anycast endpoint; the reserved bytes are the
+// device's client_id, without which Cloudflare drops the handshake.
+func warpEndpoint(e Exit) singbox.Endpoint {
+	addrs := []string{}
+	if e.WarpAddressV4 != "" {
+		addrs = append(addrs, e.WarpAddressV4+"/32")
+	}
+	if e.WarpAddressV6 != "" {
+		addrs = append(addrs, e.WarpAddressV6+"/128")
+	}
+	return singbox.Endpoint{
+		Type: "wireguard", Tag: unlockOutboundTag(e.ID), MTU: 1280,
+		Address: addrs, PrivateKey: e.WarpPrivateKey,
+		Peers: []singbox.EndpointPeer{{
+			Address: "engage.cloudflareclient.com", Port: 2408,
+			PublicKey: e.WarpPeerKey, AllowedIPs: []string{"0.0.0.0/0", "::/0"},
+			PersistentKeepaliveInterval: 25, Reserved: e.WarpReserved,
+		}},
+	}
 }
 
 // xrayBridgePort picks the loopback port for the bridge: the first one from a
@@ -903,6 +1101,11 @@ type xrayUnlockPart struct {
 type xrayUnlockRule struct {
 	DomainSuffix []string `json:"domain_suffix"`
 	Outbound     string   `json:"outbound"`
+	// Users scopes the rule to those Xray client emails (panel user names).
+	// A node too old to know it ignores the field, which would send every
+	// user's matching traffic to the scoped bridge — so the panel only
+	// sends scoped rules to nodes that offered the capability.
+	Users []string `json:"users,omitempty"`
 }
 
 func xrayBridgeOutbound(port int) json.RawMessage {

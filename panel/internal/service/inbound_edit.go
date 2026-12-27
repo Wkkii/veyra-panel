@@ -122,7 +122,7 @@ func (s *Service) EditInbound(id int64, e InboundEdit) (*store.Inbound, error) {
 		sb.TLS.Reality.Handshake.ServerPort = port
 		client.SNI = host
 
-	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC:
+	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC, store.ProtoTrojan, store.ProtoVMess:
 		if e.ServerName == "" {
 			return nil, invalid("%s needs a server name", in.Protocol)
 		}
@@ -138,7 +138,7 @@ func (s *Service) EditInbound(id int64, e InboundEdit) (*store.Inbound, error) {
 			}
 		}
 
-	case store.ProtoShadowsocks:
+	case store.ProtoShadowsocks, store.ProtoWireGuard:
 		// Nothing but the port. The method is fixed and the server PSK is the
 		// thing that must not change.
 
@@ -233,7 +233,7 @@ func InboundEditFields(protocol string) (handshake, tls bool) {
 	switch strings.TrimSpace(protocol) {
 	case store.ProtoVLESS:
 		return true, false
-	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC:
+	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC, store.ProtoTrojan, store.ProtoVMess:
 		return false, true
 	default:
 		return false, false

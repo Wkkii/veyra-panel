@@ -107,6 +107,9 @@ func exitFromForm(r *http.Request) (service.Exit, error) {
 		ShortID:   r.FormValue("short_id"),
 	}
 	switch e.Kind {
+	case service.ExitImport:
+		e.ImportURL = r.FormValue("import_url")
+		e.ImportName = r.FormValue("import_name")
 	case service.ExitDNS:
 		e.Server, e.Port = r.FormValue("dns"), 0
 	case service.ExitNode:
@@ -177,6 +180,7 @@ type nodeExitView struct {
 	Where    string
 	Services map[string]bool
 	Domains  string
+	Users    string
 }
 
 func (s *Server) getNodeUnlock(w http.ResponseWriter, r *http.Request) {
@@ -227,6 +231,7 @@ func (s *Server) renderNodeUnlock(w http.ResponseWriter, r *http.Request, nodeID
 				v.Services[key] = true
 			}
 			v.Domains = strings.Join(rule.Domains, "\n")
+			v.Users = strings.Join(rule.Users, ", ")
 		}
 		exits = append(exits, v)
 	}
@@ -286,6 +291,7 @@ func (s *Server) setNodeUnlock(w http.ResponseWriter, r *http.Request) {
 			ExitID:   e.ID,
 			Services: r.Form["svc-"+key],
 			Domains:  strings.Split(r.FormValue("domains-"+key), "\n"),
+			Users:    []string{r.FormValue("users-" + key)},
 		}
 		if len(rule.Services) == 0 && strings.TrimSpace(r.FormValue("domains-"+key)) == "" {
 			continue

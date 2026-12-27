@@ -37,6 +37,9 @@ var ProtocolChoices = []ProtocolChoice{
 	{store.ProtoShadowsocks, "shadowsocks"},
 	{store.ProtoHysteria2, "hysteria2"},
 	{store.ProtoTUIC, "tuic"},
+	{store.ProtoTrojan, "trojan"},
+	{store.ProtoVMess, "vmess"},
+	{store.ProtoWireGuard, "wireguard（不计流量）"},
 }
 
 // ParseProtocolChoice turns a menu value back into what an InboundSpec holds.
@@ -55,6 +58,9 @@ func ParseProtocolChoice(v string) (protocol, core, transport string) {
 // ProtocolLabel is how an existing inbound is named in the panel: the menu
 // label it was created from.
 func ProtocolLabel(in *store.Inbound) string {
+	if in.Protocol == store.ProtoWireGuard {
+		return "wireguard（不计流量）"
+	}
 	if in.Core != store.CoreXray {
 		return in.Protocol
 	}

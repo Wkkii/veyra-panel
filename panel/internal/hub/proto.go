@@ -57,10 +57,15 @@ const (
 	// hand chosen sites from Xray's inbounds to sing-box for the node's unlock
 	// routing. A node without it is sent neither.
 	CapXrayUnlock = "xray_unlock"
+	// CapXrayUserUnlock: unlock rules may be scoped to named users.
+	CapXrayUserUnlock = "xray_user_unlock"
+	// CapWireGuard: built with WireGuard, so config may carry endpoints
+	// (WARP exits, WireGuard inbounds).
+	CapWireGuard = "wireguard"
 )
 
 // PanelCaps is what this panel offers in its welcome.
-var PanelCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL, CapXray, CapXrayUnlock}
+var PanelCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL, CapXray, CapXrayUnlock, CapXrayUserUnlock}
 
 // PanelURLData is the panel's current base URL, sent to a node that reached it
 // through an old domain after the administrator changed it.

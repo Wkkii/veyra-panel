@@ -9,6 +9,7 @@ type ClientConfig struct {
 	DNS       *DNS             `json:"dns,omitempty"`
 	Inbounds  []ClientInbound  `json:"inbounds"`
 	Outbounds []ClientOutbound `json:"outbounds"`
+	Endpoints []Endpoint       `json:"endpoints,omitempty"`
 	Route     *Route           `json:"route,omitempty"`
 	// Experimental holds the cache file, which keeps downloaded rule sets
 	// across restarts so a client does not refetch them on every launch.
@@ -45,7 +46,9 @@ type ClientOutbound struct {
 	UUID string `json:"uuid,omitempty"` // VLESS
 	Flow string `json:"flow,omitempty"` // VLESS
 
-	Password string `json:"password,omitempty"` // AnyTLS, Shadowsocks
+	Password string `json:"password,omitempty"` // AnyTLS, Shadowsocks, Trojan
+	Security string `json:"security,omitempty"` // VMess
+	AlterID  int    `json:"alter_id,omitempty"` // VMess
 	Method   string `json:"method,omitempty"`   // Shadowsocks
 
 	TLS *ClientTLS `json:"tls,omitempty"`

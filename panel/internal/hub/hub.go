@@ -95,7 +95,9 @@ type conn struct {
 	// configuration. Offered only by a node that found an Xray binary.
 	xray atomic.Bool
 	// xrayUnlock: the node's Xray part may carry the unlock routing.
-	xrayUnlock atomic.Bool
+	xrayUnlock     atomic.Bool
+	xrayUserUnlock atomic.Bool
+	wireguard      atomic.Bool
 
 	// remoteIP is the address the connection came from. The panel terminates
 	// TLS itself, so it is the node's public address.
@@ -299,6 +301,10 @@ func (h *Hub) dispatch(ctx context.Context, c *conn, data []byte) error {
 					c.xray.Store(true)
 				case CapXrayUnlock:
 					c.xrayUnlock.Store(true)
+				case CapXrayUserUnlock:
+					c.xrayUserUnlock.Store(true)
+				case CapWireGuard:
+					c.wireguard.Store(true)
 				}
 			}
 			if err := h.send(ctx, c, TypeWelcome, 0,
@@ -485,13 +491,13 @@ func (h *Hub) pushTo(ctx context.Context, c *conn, config, users bool) error {
 	c.pushMu.Lock()
 	defer c.pushMu.Unlock()
 	if config {
-		cfg, err := h.svc.NodeConfig(c.nodeID)
+		cfg, err := h.svc.NodeConfig(c.nodeID, c.wireguard.Load())
 		if err != nil {
 			return fmt.Errorf("build config for node %d: %w", c.nodeID, err)
 		}
 		var xray json.RawMessage
 		if c.xray.Load() {
-			if xray, err = h.svc.NodeXrayConfig(c.nodeID, c.xrayUnlock.Load()); err != nil {
+			if xray, err = h.svc.NodeXrayConfig(c.nodeID, c.xrayUnlock.Load(), c.xrayUserUnlock.Load()); err != nil {
 				return fmt.Errorf("build xray config for node %d: %w", c.nodeID, err)
 			}
 		}

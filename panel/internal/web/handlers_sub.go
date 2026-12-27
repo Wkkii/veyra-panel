@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -66,6 +67,17 @@ func (s *Server) getSubscription(w http.ResponseWriter, r *http.Request) {
 	// major clients honour.
 	w.Header().Set("Profile-Update-Interval", "12")
 	w.Header().Set("Profile-Title", sub.ProfileTitle(sb.User.Name))
+	// A filename too: clients that ignore Profile-Title name the profile
+	// after the last URL segment, which is the token.
+	ext := ".txt"
+	switch format {
+	case sub.FormatClash:
+		ext = ".yaml"
+	case sub.FormatSingBox:
+		ext = ".json"
+	}
+	w.Header().Set("Content-Disposition",
+		"attachment; filename*=UTF-8''"+url.PathEscape(sb.User.Name+ext))
 	w.Header().Set("Content-Type", sub.ContentType(format))
 
 	switch format {

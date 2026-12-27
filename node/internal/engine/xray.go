@@ -218,6 +218,8 @@ var xrayDomainStrategies = map[string]bool{"UseIPv6v4": true, "UseIPv4v6": true,
 type xrayUnlockRule struct {
 	DomainSuffix []string `json:"domain_suffix"`
 	Outbound     string   `json:"outbound"`
+	// Users scopes the rule to those client emails (panel user names).
+	Users []string `json:"users,omitempty"`
 }
 
 // xrayDirectSettings, when set, is the settings block of the direct outbound.
@@ -953,7 +955,7 @@ func (x *xrayCore) addUnlockRules(api *xrayAPI) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	for i, u := range x.routing.Unlock {
-		if err := api.AddDomainRule(ctx, xrayUnlockRuleTag(i), u.Outbound, u.DomainSuffix); err != nil {
+		if err := api.AddDomainRule(ctx, xrayUnlockRuleTag(i), u.Outbound, u.DomainSuffix, u.Users); err != nil {
 			return err
 		}
 	}

@@ -266,13 +266,19 @@ func (a *xrayAPI) BlockSources(ctx context.Context, ruleTag, user string, addrs 
 // AddDomainRule appends a routing rule, named ruleTag, that sends connections
 // to any of suffixes, or a name under one, to outbound. The domain is the one
 // sniffing found, so the inbounds must sniff.
-func (a *xrayAPI) AddDomainRule(ctx context.Context, ruleTag, outbound string, suffixes []string) error {
+func (a *xrayAPI) AddDomainRule(ctx context.Context, ruleTag, outbound string, suffixes []string, users ...[]string) error {
 	// RoutingRule { string tag = 1; repeated DomainRule domain = 2; string rule_tag = 19; }
 	// DomainRule { Domain custom = 2; }  Domain { Type type = 1; string value = 2; },
 	// where Type Domain = 2 is the suffix match a "domain:" entry in a
 	// configuration file makes (xray.common.geodata, since Xray 26.x).
 	var rule []byte
 	rule = appendString(rule, 1, outbound)
+	// user_email = 7, as in BlockSources.
+	if len(users) > 0 {
+		for _, u := range users[0] {
+			rule = appendString(rule, 7, u)
+		}
+	}
 	for _, d := range suffixes {
 		var dom []byte
 		dom = protowire.AppendTag(dom, 1, protowire.VarintType)

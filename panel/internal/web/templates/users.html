@@ -251,7 +251,7 @@ function syncResetTime(f) {
       <tr id="row-{{.ID}}">
         <td>
           {{.Name}}{{if .Note}}<div class="dim" style="font-size:.8rem">{{.Note}}</div>{{end}}
-          <div style="font-size:.75rem;margin-top:.2rem">
+          <div class="user-links">
             <a href="{{panelPath "/users/"}}{{.ID}}/activity">活动</a>
             <a class="dim" href="{{$.SubscriptionOrigin}}/sub/{{.SubToken}}" target="_blank" rel="noopener">打开订阅</a>
             <button class="ghost" style="font-size:.7rem;padding:.1rem .35rem"
@@ -261,14 +261,14 @@ function syncResetTime(f) {
                     hx-target="closest tr" hx-swap="outerHTML">二维码 / 话术</button>
           </div>
         </td>
-        <td data-label="状态">
+        <td data-label="状态"><span class="status-cell">
           {{if .Active $.Now}}<span class="pill ok">正常</span>
           {{else if not .Enabled}}<span class="pill off">已停用</span>
           {{else}}<span class="pill bad">已失效</span>{{end}}
           {{/* Reported by the nodes, not inferred from traffic: a user can be
                well under their limit and simply not connected. */}}
           {{if index $.Online .Name}}<span class="pill live">在线</span>{{end}}
-        </td>
+        </span></td>
         <td data-label="可用协议">
           {{$n := index $.Access .ID}}
           <a href="{{panelPath "/users/"}}{{.ID}}/access">

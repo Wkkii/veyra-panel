@@ -85,6 +85,8 @@ type ClientParams struct {
 	Path    string `json:"path,omitempty"`
 	Mode    string `json:"mode,omitempty"`
 
+	WGPublicKey string `json:"wg_public_key,omitempty"` // WireGuard server key
+
 	Method    string `json:"method,omitempty"`     // Shadowsocks
 	ServerPSK string `json:"server_psk,omitempty"` // Shadowsocks, server half of the key pair
 
@@ -180,7 +182,7 @@ func BuildInbound(spec InboundSpec) (*store.Inbound, error) {
 			client.Network, client.Path, client.Mode = TransportXHTTP, path, "auto"
 		}
 
-	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC:
+	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC, store.ProtoTrojan, store.ProtoVMess:
 		// Blank paths mean "wherever the installer put it" (applyCertificate).
 		// Refusing instead would make the fields look mandatory when the
 		// answer is the same on every node the installer touched.
@@ -195,9 +197,12 @@ func BuildInbound(spec InboundSpec) (*store.Inbound, error) {
 		if err := applyCertificate(in.TLS, &client, spec.SelfSigned, spec.CertPath, spec.KeyPath, ""); err != nil {
 			return nil, err
 		}
-		if spec.Protocol != store.ProtoAnyTLS {
+		switch spec.Protocol {
+		case store.ProtoHysteria2, store.ProtoTUIC:
 			client.FP = ""
 			in.TLS.ALPN = []string{"h3"}
+		case store.ProtoTrojan:
+			in.TLS.ALPN = []string{"h2", "http/1.1"}
 		}
 		if spec.Protocol == store.ProtoTUIC {
 			in.CongestionControl = "bbr"
@@ -212,6 +217,15 @@ func BuildInbound(spec InboundSpec) (*store.Inbound, error) {
 				return nil, err
 			}
 		}
+
+	case store.ProtoWireGuard:
+		priv, pub, err := NewWGServerKeypair()
+		if err != nil {
+			return nil, err
+		}
+		in.Type = "wireguard"
+		in.WGPrivateKey = priv
+		client = ClientParams{WGPublicKey: pub}
 
 	case store.ProtoShadowsocks:
 		psk := NewSSPassword()

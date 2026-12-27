@@ -2,6 +2,7 @@ package sub
 
 import (
 	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net"
 	"net/url"
@@ -111,6 +112,30 @@ func shareLink(e Entry) string {
 			}
 		}
 		return e.Protocol + "://" + userinfo + "@" + host + "/?" + q.Encode() + "#" + frag(e.display())
+	case store.ProtoTrojan:
+		q := url.Values{}
+		q.Set("security", "tls")
+		q.Set("type", "tcp")
+		q.Set("sni", e.SNI)
+		if e.FP != "" {
+			q.Set("fp", e.FP)
+		}
+		if e.CertSHA256 != "" {
+			q.Set("insecure", "1")
+			q.Set("allowInsecure", "1")
+		}
+		return "trojan://" + url.QueryEscape(e.Password) + "@" + host +
+			"?" + q.Encode() + "#" + frag(e.display())
+	case store.ProtoVMess:
+		// The vmess:// form is base64 of a JSON object, all values strings.
+		v := map[string]string{
+			"v": "2", "ps": e.display(), "add": e.Address,
+			"port": strconv.Itoa(e.Port), "id": e.UUID, "aid": "0",
+			"scy": "auto", "net": "tcp", "type": "none", "host": "",
+			"path": "", "tls": "tls", "sni": e.SNI, "alpn": "", "fp": e.FP,
+		}
+		raw, _ := json.Marshal(v)
+		return "vmess://" + base64.StdEncoding.EncodeToString(raw)
 	case store.ProtoShadowsocks:
 		// SIP002: the userinfo is websafe-base64 of "method:password". Padding
 		// is omitted because it is not URL-safe — several clients pass the

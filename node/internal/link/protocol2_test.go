@@ -44,7 +44,11 @@ func TestHelloOffersProtocol2(t *testing.T) {
 	p := newFakePanel(t)
 	start(t, p, &fakeEngine{})
 	h := welcomed(t, p)
-	if h.Proto != proto.ProtoVersion || len(h.Caps) != len(proto.NodeCaps) {
+	want := len(proto.NodeCaps)
+	if wireguardBuilt {
+		want++
+	}
+	if h.Proto != proto.ProtoVersion || len(h.Caps) != want {
 		t.Fatalf("hello = %+v, want proto 2 with caps", h)
 	}
 }

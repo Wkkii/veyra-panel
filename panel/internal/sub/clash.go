@@ -33,6 +33,15 @@ type clashProxy struct {
 
 	Password string `yaml:"password,omitempty"`
 	Cipher   string `yaml:"cipher,omitempty"`
+	AlterID  int    `yaml:"alterId,omitempty"`
+
+	// WireGuard (mihomo form).
+	PrivateKey string   `yaml:"private-key,omitempty"`
+	PublicKey  string   `yaml:"public-key,omitempty"`
+	IP         string   `yaml:"ip,omitempty"`
+	AllowedIPs []string `yaml:"allowed-ips,omitempty"`
+	MTU        int      `yaml:"mtu,omitempty"`
+	Keepalive  int      `yaml:"persistent-keepalive,omitempty"`
 
 	SNI               string            `yaml:"servername,omitempty"`
 	AnyTLSSNI         string            `yaml:"sni,omitempty"`
@@ -131,6 +140,27 @@ func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 				d, _ := time.ParseDuration(e.HopInterval)
 				p.HopInterval = int(d / time.Second)
 			}
+		case store.ProtoTrojan:
+			p.Type = "trojan"
+			p.Password = e.Password
+			p.AnyTLSSNI = e.SNI
+			p.ALPN = []string{"h2", "http/1.1"}
+		case store.ProtoVMess:
+			p.Type = "vmess"
+			p.UUID = e.UUID
+			p.Cipher = "auto"
+			p.Network = "tcp"
+			p.TLS = true
+			p.SNI = e.SNI
+		case store.ProtoWireGuard:
+			p.Type = "wireguard"
+			p.PrivateKey = e.WGPrivateKey
+			p.PublicKey = e.WGPublicKey
+			p.IP = e.WGAddress
+			p.AllowedIPs = []string{"0.0.0.0/0"}
+			p.MTU = 1280
+			p.Keepalive = 25
+			p.ClientFingerprint = ""
 		case store.ProtoShadowsocks:
 			p.Type = "ss"
 			p.Cipher = e.Method

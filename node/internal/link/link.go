@@ -178,7 +178,10 @@ type outgoing struct {
 func (c *Client) nodeCaps() []string {
 	caps := append([]string(nil), proto.NodeCaps...)
 	if c.cfg.Engine.XrayVersion() != "" {
-		caps = append(caps, proto.CapXray, proto.CapXrayUnlock)
+		caps = append(caps, proto.CapXray, proto.CapXrayUnlock, proto.CapXrayUserUnlock)
+	}
+	if wireguardBuilt {
+		caps = append(caps, proto.CapWireGuard)
 	}
 	return caps
 }

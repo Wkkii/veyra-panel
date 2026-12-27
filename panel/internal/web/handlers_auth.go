@@ -229,17 +229,17 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 	// with more than a handful of them alphabetical order buries it.
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Period > rows[j].Period })
 	s.page(w, r, "dashboard", map[string]any{
-		"Users":        len(users),
-		"ActiveUsers":  active,
-		"Attention":    len(service.NeedsAttention(users, nowFunc())),
-		"OnlineUsers":  len(online),
-		"Nodes":        len(nodes),
-		"NodesUp":      nodesUp,
-		"Inbounds":     len(inbounds),
-		"Traffic":      totalTraffic,
-		"Chart":        trafficChart(history),
-		"NodeTraffic":  rows,
-		"Days":         dashboardDays,
+		"Users":       len(users),
+		"ActiveUsers": active,
+		"Attention":   len(service.NeedsAttention(users, nowFunc())),
+		"OnlineUsers": len(online),
+		"Nodes":       len(nodes),
+		"NodesUp":     nodesUp,
+		"Inbounds":    len(inbounds),
+		"Traffic":     totalTraffic,
+		"Chart":       trafficChart(history),
+		"NodeTraffic": rows,
+		"Days":        dashboardDays,
 		// The per-node ledger and the per-user totals are counted
 		// separately — deleting a node drops its rows, deleting a
 		// user drops theirs — so they drift apart. Showing both and

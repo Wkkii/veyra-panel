@@ -81,7 +81,7 @@ func moveInboundHost(in *store.Inbound, from, to string) (bool, error) {
 		}
 	}
 	switch in.Protocol {
-	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC:
+	case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTUIC, store.ProtoTrojan, store.ProtoVMess:
 	default:
 		return changed, nil
 	}

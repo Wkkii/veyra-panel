@@ -17,6 +17,7 @@ type Config struct {
 	Log          *Log          `json:"log,omitempty"`
 	Inbounds     []Inbound     `json:"inbounds"`
 	Outbounds    []Outbound    `json:"outbounds"`
+	Endpoints    []Endpoint    `json:"endpoints,omitempty"`
 	DNS          *ServerDNS    `json:"dns,omitempty"`
 	Route        *ServerRoute  `json:"route,omitempty"`
 	Experimental *Experimental `json:"experimental,omitempty"`
@@ -70,6 +71,11 @@ type ServerRouteRule struct {
 	// handshake rather than what the client is really doing.
 	Inbound []string `json:"inbound,omitempty"`
 
+	// AuthUser matches the authenticated inbound user name. Used by
+	// per-user unlock routing: one user's chosen sites leave through a
+	// different exit than everyone else's.
+	AuthUser []string `json:"auth_user,omitempty"`
+
 	Protocol      []string `json:"protocol,omitempty"`
 	Domain        []string `json:"domain,omitempty"`
 	DomainSuffix  []string `json:"domain_suffix,omitempty"`
@@ -95,6 +101,28 @@ type ServerRouteRule struct {
 	Server string `json:"server,omitempty"`
 	// Strategy is which families action "resolve" looks up.
 	Strategy string `json:"strategy,omitempty"`
+}
+
+// Endpoint is a WireGuard endpoint (sing-box 1.11+): a WARP exit, or the
+// listener side of a WireGuard inbound. Route rules name it like an outbound.
+type Endpoint struct {
+	Type       string         `json:"type"`
+	Tag        string         `json:"tag"`
+	MTU        int            `json:"mtu,omitempty"`
+	Address    []string       `json:"address,omitempty"`
+	PrivateKey string         `json:"private_key,omitempty"`
+	ListenPort int            `json:"listen_port,omitempty"`
+	Peers      []EndpointPeer `json:"peers,omitempty"`
+}
+
+type EndpointPeer struct {
+	Address                     string   `json:"address,omitempty"`
+	Port                        int      `json:"port,omitempty"`
+	PublicKey                   string   `json:"public_key"`
+	PreSharedKey                string   `json:"pre_shared_key,omitempty"`
+	AllowedIPs                  []string `json:"allowed_ips,omitempty"`
+	PersistentKeepaliveInterval int      `json:"persistent_keepalive_interval,omitempty"`
+	Reserved                    []int    `json:"reserved,omitempty"`
 }
 
 type Log struct {
@@ -141,6 +169,11 @@ type Inbound struct {
 	// stored in this shape like every other and never reaches sing-box — it
 	// is translated into Xray's format when the node's configuration is built.
 	XHTTP *XHTTP `json:"veyra_xhttp,omitempty"`
+
+	// WGPrivateKey is a WireGuard inbound's server key. Stored shape only:
+	// NodeConfig turns the inbound into an endpoint and this never reaches
+	// sing-box as an inbound field.
+	WGPrivateKey string `json:"veyra_wg_private_key,omitempty"`
 }
 
 // XHTTP is Xray's HTTP-based transport: requests on a path, with the upload
@@ -224,6 +257,11 @@ type Outbound struct {
 	Flow string       `json:"flow,omitempty"`
 	TLS  *OutboundTLS `json:"tls,omitempty"`
 
+	// VMess / TUIC, for imported exits.
+	Security          string `json:"security,omitempty"`
+	AlterID           int    `json:"alter_id,omitempty"`
+	CongestionControl string `json:"congestion_control,omitempty"`
+
 	// DomainResolver is how a domain destination is turned into an address
 	// before dialling it. Set on the direct outbound only, and only when the
 	// node prefers an IP family; absent, sing-box tries IPv4 first.
@@ -234,6 +272,8 @@ type Outbound struct {
 type OutboundTLS struct {
 	Enabled    bool             `json:"enabled"`
 	ServerName string           `json:"server_name,omitempty"`
+	Insecure   bool             `json:"insecure,omitempty"`
+	ALPN       []string         `json:"alpn,omitempty"`
 	UTLS       *UTLS            `json:"utls,omitempty"`
 	Reality    *OutboundReality `json:"reality,omitempty"`
 }

@@ -413,7 +413,7 @@ func (s *Server) createInbound(w http.ResponseWriter, r *http.Request) {
 		HopInterval: strings.TrimSpace(r.FormValue("hop_interval")),
 		Masquerade:  r.FormValue("masquerade"),
 	}
-	if (spec.Protocol == store.ProtoAnyTLS || spec.Protocol == store.ProtoHysteria2 || spec.Protocol == store.ProtoTUIC) && spec.ServerName == "" {
+	if (spec.Protocol == store.ProtoAnyTLS || spec.Protocol == store.ProtoHysteria2 || spec.Protocol == store.ProtoTUIC || spec.Protocol == store.ProtoTrojan || spec.Protocol == store.ProtoVMess) && spec.ServerName == "" {
 		if n, err := s.svc.Node(nodeID); err == nil {
 			spec.ServerName = n.Address
 		}

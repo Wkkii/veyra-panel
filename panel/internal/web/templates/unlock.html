@@ -13,7 +13,7 @@
     <p class="dim" style="margin:.8rem 0 0;font-size:.85rem">
       出口是节点把<strong>指定网站</strong>转出去的地方，其余流量照常从节点自己的 IP 出去。
       在这里登记一次，然后到<a href="{{panelPath "/nodes"}}">节点</a>页每台节点的「分流」里选哪些服务走哪个出口。<br>
-      · <strong>SOCKS5 / Shadowsocks / VLESS</strong>：一台在目标地区的落地机，比如美国或新加坡的小 VPS。AI 解锁一般用这个。<br>
+      · <strong>SOCKS5 / HTTP / Shadowsocks / VLESS</strong>：一台在目标地区的落地机，比如美国或新加坡的小 VPS。AI 解锁一般用这个。<br>
       · <strong>本面板节点</strong>：直接用你另一台节点当落地机。面板会在那台节点上开一个 Shadowsocks 端口专门给自己的节点用，端口留空就随机挑一个；记得在那台机的防火墙放行。<br>
       · <strong>DNS 解锁</strong>：填解锁商给的 DNS 地址。选中的网站用它解析，连接仍从本机出去。Netflix 这类流媒体常用，机房 IP 看不了非自制剧时就是这个。
     </p>
@@ -71,15 +71,15 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
       {{range .Kinds}}<option value="{{.Value}}" {{if $e}}{{if eq $e.Kind .Value}}selected{{end}}{{end}}>{{.Label}}</option>{{end}}
     </select></label>
 
-  <label data-kinds="socks shadowsocks vless">服务器
+  <label data-kinds="socks http shadowsocks vless">服务器
     <input name="server" placeholder="1.2.3.4 或 us.example.com" value="{{if $e}}{{$e.Server}}{{end}}"></label>
-  <label data-kinds="socks shadowsocks vless">端口
+  <label data-kinds="socks http shadowsocks vless">端口
     <input name="port" type="number" min="1" max="65535" style="min-width:6rem"
            value="{{if $e}}{{if $e.Port}}{{$e.Port}}{{end}}{{end}}"></label>
 
-  <label data-kinds="socks">用户名（可选）
+  <label data-kinds="socks http">用户名（可选）
     <input name="username" value="{{if $e}}{{$e.Username}}{{end}}"></label>
-  <label data-kinds="socks shadowsocks">密码
+  <label data-kinds="socks http shadowsocks">密码
     <input name="password" value="{{if $e}}{{$e.Password}}{{end}}"></label>
   <label data-kinds="shadowsocks">加密方式
     <select name="method">
@@ -115,6 +115,14 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
   <label data-kinds="node">监听端口（留空 = 随机）
     <input name="node_port" type="number" min="1" max="65535" style="min-width:6rem"
            value="{{if $e}}{{if eq $e.Kind "node"}}{{$e.Port}}{{end}}{{end}}"></label>
+
+  <p class="dim" data-kinds="warp" style="margin:0">保存时自动向 Cloudflare 注册一个 WARP 设备，无需填写。</p>
+
+  <label data-kinds="import">订阅链接（只存服务器，不回显）
+    <input name="import_url" placeholder="https://…/sub?token=…" autocomplete="off"></label>
+
+  <label data-kinds="import">节点名（留空 = 第一个可用）
+    <input name="import_name" placeholder="留空自动选"></label>
 
   <label data-kinds="dns">DNS 服务器
     <input name="dns" placeholder="203.0.113.53 或 203.0.113.53:5353"
@@ -213,6 +221,10 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
                 style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
                        border-radius:6px;padding:.5rem;font:13px ui-monospace,Menlo,monospace"
                 placeholder="perplexity.ai">{{.Domains}}</textarea></label>
+    <label style="margin-top:.6rem">只对这些用户生效（用户名，逗号分隔；留空 = 所有用户，用户专属规则优先）
+      <input name="users-{{.ID}}" value="{{.Users}}" placeholder="JackHu"
+             style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
+                    border-radius:6px;padding:.5rem"></label>
   </div>
   {{end}}
   <div class="card">

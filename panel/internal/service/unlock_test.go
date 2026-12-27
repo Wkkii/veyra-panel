@@ -338,3 +338,46 @@ func TestUnlockRefusesAmbiguousRules(t *testing.T) {
 		t.Errorf("an inbound tag in the panel's own namespace: %v, want refused", err)
 	}
 }
+
+// A user-scoped rule beats the unscoped one for the same domains, and the
+// Xray side gets a per-user bridge rule only when the node offered it.
+func TestUnlockPerUserRuleBeatsNodeRule(t *testing.T) {
+	svc, hk, _ := relayFixture(t)
+	if _, err := svc.CreateUser(NewUser{Name: "alice"}); err != nil {
+		t.Fatal(err)
+	}
+	mustInbound(t, svc, hk, InboundSpec{Protocol: store.ProtoVLESS, Port: 443})
+	landing := mustExit(t, svc, Exit{Name: "Landing", Kind: ExitSOCKS, Server: "203.0.113.1", Port: 1080})
+	home := mustExit(t, svc, Exit{Name: "Home", Kind: ExitHTTP, Server: "198.51.100.2", Port: 8080})
+	if err := svc.SetNodeUnlock(hk, []UnlockRule{
+		{ExitID: landing.ID, Services: []string{"openai"}},
+		{ExitID: home.ID, Services: []string{"openai"}, Users: []string{"alice"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SetNodeUnlock(hk, []UnlockRule{
+		{ExitID: home.ID, Services: []string{"openai"}, Users: []string{"nobody"}},
+	}); !errors.Is(err, ErrInvalid) {
+		t.Errorf("unknown user: %v, want refused", err)
+	}
+	// Restore after the refused write above (it must not have replaced).
+	if err := svc.SetNodeUnlock(hk, []UnlockRule{
+		{ExitID: landing.ID, Services: []string{"openai"}},
+		{ExitID: home.ID, Services: []string{"openai"}, Users: []string{"alice"}},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := svc.NodeConfig(hk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scopedAt, scoped := ruleFor(cfg, func(r singbox.ServerRouteRule) bool {
+		return len(r.AuthUser) == 1 && r.AuthUser[0] == "alice"
+	})
+	plainAt, plain := ruleFor(cfg, func(r singbox.ServerRouteRule) bool {
+		return len(r.AuthUser) == 0 && r.Outbound == unlockOutboundTag(landing.ID)
+	})
+	if scoped.Outbound != unlockOutboundTag(home.ID) || scopedAt < 0 || plainAt < 0 || scopedAt > plainAt {
+		t.Errorf("scoped rule %d %+v, plain %d %+v", scopedAt, scoped, plainAt, plain)
+	}
+}

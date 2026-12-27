@@ -43,6 +43,12 @@ type Entry struct {
 	Password string // AnyTLS, or the "serverPSK:userPSK" pair for Shadowsocks
 	Method   string // Shadowsocks
 
+	// WireGuard: the user's own keypair and tunnel address, and the
+	// server's public key.
+	WGPrivateKey string
+	WGPublicKey  string
+	WGAddress    string
+
 	// TLS parameters.
 	SNI string
 	FP  string
@@ -170,8 +176,14 @@ func Build(u *store.User, nodes []*store.Node, inbounds []*store.Inbound,
 		case store.ProtoTUIC:
 			e.UUID = u.VlessUUID
 			e.Password = u.Password
-		case store.ProtoAnyTLS, store.ProtoHysteria2:
+		case store.ProtoAnyTLS, store.ProtoHysteria2, store.ProtoTrojan:
 			e.Password = u.Password
+		case store.ProtoVMess:
+			e.UUID = u.VlessUUID
+		case store.ProtoWireGuard:
+			e.WGPrivateKey, _ = service.WGUserKeypair(u)
+			e.WGPublicKey = client.WGPublicKey
+			e.WGAddress = service.WGUserAddress(u)
 		case store.ProtoShadowsocks:
 			e.Method = client.Method
 			// Shadowsocks 2022 authenticates with both halves of the key pair:

@@ -59,6 +59,11 @@ const (
 	// routing. Offered with xray; a node without it is sent neither, and its
 	// Xray inbounds go straight out as before.
 	CapXrayUnlock = "xray_unlock"
+	// CapXrayUserUnlock: unlock rules may be scoped to named users.
+	CapXrayUserUnlock = "xray_user_unlock"
+	// CapWireGuard: built with WireGuard, so config may carry endpoints
+	// (WARP exits, WireGuard inbounds).
+	CapWireGuard = "wireguard"
 )
 
 // NodeCaps is what every node offers in its hello. CapXray and CapXrayUnlock
