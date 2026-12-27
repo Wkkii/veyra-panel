@@ -56,6 +56,9 @@ func shareLink(e Entry) string {
 			q.Set("type", "tcp")
 		}
 		q.Set("security", "reality")
+		// Keep the ML-KEM key share mihomo would otherwise strip; Xray
+		// 26.x Reality servers reject the handshake without it.
+		q.Set("support-x25519mlkem768", "true")
 		q.Set("sni", e.SNI)
 		q.Set("pbk", e.PBK)
 		if e.SID != "" {

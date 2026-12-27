@@ -1,6 +1,8 @@
 package sub
 
 import (
+	"strings"
+
 	"gopkg.in/yaml.v3"
 	"time"
 
@@ -66,6 +68,9 @@ type clashXHTTPOpts struct {
 type clashRealityOpts struct {
 	PublicKey string `yaml:"public-key"`
 	ShortID   string `yaml:"short-id,omitempty"`
+	// Xray 26.x Reality servers require the X25519MLKEM768 key share;
+	// mihomo strips it unless told to keep it.
+	SupportMLKEM bool `yaml:"support-x25519mlkem768,omitempty"`
 }
 
 type clashGroup struct {
@@ -124,7 +129,7 @@ func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 			}
 			p.TLS = true
 			p.SNI = e.SNI
-			p.RealityOpts = &clashRealityOpts{PublicKey: e.PBK, ShortID: e.SID}
+			p.RealityOpts = &clashRealityOpts{PublicKey: e.PBK, ShortID: e.SID, SupportMLKEM: true}
 		case store.ProtoAnyTLS:
 			p.Type = "anytls"
 			p.Password = e.Password
@@ -161,6 +166,9 @@ func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 			p.PrivateKey = e.WGPrivateKey
 			p.PublicKey = e.WGPublicKey
 			p.IP = e.WGAddress
+			if p.IP != "" && !strings.Contains(p.IP, "/") {
+				p.IP += "/32"
+			}
 			p.AllowedIPs = []string{"0.0.0.0/0"}
 			p.MTU = 1280
 			p.Keepalive = 25

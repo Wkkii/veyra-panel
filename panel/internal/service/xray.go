@@ -86,6 +86,10 @@ func xrayInbound(sb singbox.Inbound, sniff *xraySniffing) (json.RawMessage, erro
 		ServerNames []string `json:"serverNames"`
 		PrivateKey  string   `json:"privateKey"`
 		ShortIDs    []string `json:"shortIds"`
+		// Xray 26.7.11+ defaults an omitted minClientVer to 26.3.27, which
+		// rejects mihomo clients (they report 1.8.2) with REALITY
+		// authentication failed. Pin the floor explicitly.
+		MinClientVer string `json:"minClientVer"`
 	}
 	type xhttpSettings struct {
 		Path string `json:"path"`
@@ -126,8 +130,9 @@ func xrayInbound(sb singbox.Inbound, sniff *xraySniffing) (json.RawMessage, erro
 				ServerNames: []string{sb.TLS.ServerName},
 				// Both cores take the same key encoding: base64url without
 				// padding, which is what newRealityKeypair writes.
-				PrivateKey: r.PrivateKey,
-				ShortIDs:   r.ShortID,
+				PrivateKey:   r.PrivateKey,
+				ShortIDs:     r.ShortID,
+				MinClientVer: "1.8.0",
 			},
 		},
 	}
