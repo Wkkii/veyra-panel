@@ -1,6 +1,7 @@
 package sub
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"net/url"
 	"strings"
@@ -18,7 +19,7 @@ import (
 func TestSelfSignedSubscriptionFormats(t *testing.T) {
 	user, nodes, base := fixture(t)
 	var inbounds []*store.Inbound
-	for i, proto := range []string{store.ProtoHysteria2, store.ProtoTUIC, store.ProtoAnyTLS} {
+	for i, proto := range []string{store.ProtoHysteria2, store.ProtoTUIC, store.ProtoAnyTLS, store.ProtoTrojan, store.ProtoVMess} {
 		in, err := service.BuildInbound(service.InboundSpec{Tag: "self-" + proto, Protocol: proto,
 			Port: 9443 + i, ServerName: "www.bing.com", SelfSigned: true})
 		if err != nil {
@@ -43,6 +44,25 @@ func TestSelfSignedSubscriptionFormats(t *testing.T) {
 	}
 
 	for _, link := range ShareLinks(entries) {
+		if strings.HasPrefix(link, "vmess://") {
+			raw, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(link, "vmess://"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var v map[string]any
+			if err := json.Unmarshal(raw, &v); err != nil {
+				t.Fatal(err)
+			}
+			name, _ := v["ps"].(string)
+			self := strings.HasPrefix(name, "self-")
+			if self != (v["allowInsecure"] == float64(1)) {
+				t.Errorf("%s: allowInsecure=%v", name, v["allowInsecure"])
+			}
+			if self && v["pcs"] != pins[name] {
+				t.Errorf("%s: pcs does not pin the certificate", name)
+			}
+			continue
+		}
 		u, err := url.Parse(link)
 		if err != nil {
 			t.Fatal(err)
@@ -117,7 +137,7 @@ func TestSelfSignedSubscriptionFormats(t *testing.T) {
 			}
 		}
 	}
-	if seen != 3 {
-		t.Errorf("%d sing-box outbounds carry a certificate, want 3", seen)
+	if seen != 5 {
+		t.Errorf("%d sing-box outbounds carry a certificate, want 5", seen)
 	}
 }

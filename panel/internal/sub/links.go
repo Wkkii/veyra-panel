@@ -127,12 +127,20 @@ func shareLink(e Entry) string {
 		return "trojan://" + url.QueryEscape(e.Password) + "@" + host +
 			"?" + q.Encode() + "#" + frag(e.display())
 	case store.ProtoVMess:
-		// The vmess:// form is base64 of a JSON object, all values strings.
-		v := map[string]string{
+		// The vmess:// form is base64 of a JSON object, values strings
+		// except allowInsecure, which clients read as the number 1.
+		v := map[string]any{
 			"v": "2", "ps": e.display(), "add": e.Address,
 			"port": strconv.Itoa(e.Port), "id": e.UUID, "aid": "0",
 			"scy": "auto", "net": "tcp", "type": "none", "host": "",
 			"path": "", "tls": "tls", "sni": e.SNI, "alpn": "", "fp": e.FP,
+		}
+		if e.CertSHA256 != "" {
+			// Self-signed: without allowInsecure the client verifies
+			// against the system roots and resets the handshake.
+			// pcs carries the pin for clients that check it.
+			v["allowInsecure"] = 1
+			v["pcs"] = e.CertSHA256
 		}
 		raw, _ := json.Marshal(v)
 		return "vmess://" + base64.StdEncoding.EncodeToString(raw)
