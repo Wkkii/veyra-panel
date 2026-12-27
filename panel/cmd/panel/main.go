@@ -84,6 +84,7 @@ func main() {
 	}
 
 	svc := service.New(st)
+	svc.SetLogger(log)
 
 	// A domain changed from the settings page outranks the unit's flags until
 	// the next upgrade rewrites them; see web.PanelDomains.
@@ -151,6 +152,11 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+
+	// Unlock-exit health probes + traffic-quota notifications. Probing is
+	// panel-side and read-only; notifications go nowhere until a webhook
+	// URL is filled in on the settings page.
+	svc.StartExitProbeLoop(ctx)
 
 	// Restarting after a domain change is a clean exit: the unit's
 	// Restart=always starts the panel again, and it comes up on the new names.

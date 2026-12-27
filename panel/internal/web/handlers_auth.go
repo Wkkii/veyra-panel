@@ -115,25 +115,47 @@ func (s *Server) getLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) postLogin(w http.ResponseWriter, r *http.Request) {
+	ip := ratelimit.ClientIP(r)
 	// Before the password check, not after: the check is a bcrypt, so
 	// an unthrottled one is both a guessing oracle and a way to
 	// spend the panel's CPU without holding any credential.
-	if !s.logins.Allow(ratelimit.ClientIP(r), time.Now()) {
+	if !s.logins.Allow(ip, time.Now()) {
 		s.log.Warn("login rate limited", "remote", r.RemoteAddr)
+		s.svc.Notify("login_rate_limited", ip, "面板登录被限流：来源 "+ip+" 尝试过于频繁。")
 		s.errorBanner(w, http.StatusTooManyRequests, "太多次尝试，请稍候再试")
 		return
 	}
 	username := r.FormValue("username")
+	// Persisted lockout: ten consecutive failures from this address for
+	// this username lock the pair for fifteen minutes, across restarts.
+	// Checked before the password so a locked pair costs no bcrypt.
+	if until, err := s.svc.LoginLockedUntil(ip, username, time.Now()); err != nil {
+		s.log.Warn("login lockout check", "error", err)
+	} else if !until.IsZero() {
+		s.log.Warn("login locked out", "username", username, "remote", r.RemoteAddr, "until", until)
+		s.errorBanner(w, http.StatusTooManyRequests, "失败次数太多，请 15 分钟后再试")
+		return
+	}
 	if err := s.svc.CheckAdminLogin(username, r.FormValue("password"), r.FormValue("code"), time.Now()); err != nil {
 		if errors.Is(err, service.ErrBadCredentials) {
 			// One message for a wrong username, password or code: telling
 			// them apart is free reconnaissance.
 			s.log.Warn("failed login", "username", username, "remote", r.RemoteAddr)
+			if locked, lerr := s.svc.RecordLoginFailure(ip, username, time.Now()); lerr != nil {
+				s.log.Warn("record login failure", "error", lerr)
+			} else if locked {
+				s.log.Warn("login lockout engaged", "username", username, "remote", r.RemoteAddr)
+				s.svc.Notify("login_lockout", ip,
+					"面板登录已锁定 15 分钟：来源 "+ip+" 对账号 "+username+" 连续失败 10 次。")
+			}
 			s.errorBanner(w, http.StatusUnauthorized, "用户名、密码或验证码错误")
 			return
 		}
 		s.fail(w, r, err)
 		return
+	}
+	if err := s.svc.ClearLoginFailures(ip, username); err != nil {
+		s.log.Warn("clear login failures", "error", err)
 	}
 	s.sess.issue(w, username, s.secureCookies, s.sessionGen)
 	// Pair the session cookie with a CSRF cookie. They are issued
@@ -223,6 +245,7 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 			Period:    period,
 			Connected: s.nodes.Connected(n.ID),
 			Inbounds:  countInbounds(inbounds, n.ID),
+			Health:    s.nodes.NodeHealth(n.ID),
 		})
 	}
 	// Busiest first: the interesting node is the one at the top, and
@@ -262,6 +285,7 @@ type nodeTrafficRow struct {
 	Period    int64
 	Connected bool
 	Inbounds  int
+	Health    service.NodeHealth
 }
 
 func countInbounds(inbounds []*store.Inbound, nodeID int64) int {

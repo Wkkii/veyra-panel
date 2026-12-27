@@ -65,7 +65,7 @@
     {{else}}
     <table class="mobile-cards">
       <thead><tr>
-        <th>节点</th><th>状态</th><th class="num">入站</th>
+        <th>节点</th><th>状态</th><th>健康</th><th class="num">实时速率</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
         <th>下次重置</th><th class="num">近 {{.Days}} 天</th><th class="num">累计</th><th class="num">占比</th>
       </tr></thead>
@@ -78,6 +78,8 @@
           <td data-label="状态">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
               {{else if .Connected}}<span class="pill ok">在线</span>
               {{else}}<span class="pill bad">离线</span>{{end}}</td>
+          <td class="dim" data-label="健康" style="font-size:.8rem">{{if .Health.Known}}CPU {{cpu .Health.CPU}} · 内存 {{mempct .Health.MemUsed .Health.MemTotal}}<div style="font-size:.75rem">已运行 {{uptime .Health.Uptime}}</div>{{else}}—{{end}}</td>
+          <td class="num dim" data-label="实时速率" style="font-size:.8rem">{{if .Connected}}↑ {{rate .Health.RateUp}}<div>↓ {{rate .Health.RateDown}}</div>{{else}}—{{end}}</td>
           <td class="num dim" data-label="入站">{{.Inbounds}}</td>
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
@@ -90,7 +92,7 @@
       {{end}}
       </tbody>
       <tfoot><tr>
-        <td colspan="8" class="dim">累计合计</td>
+        <td colspan="10" class="dim">累计合计</td>
         <td class="num">{{bytes .LedgerTotal}}</td>
         <td></td>
       </tr></tfoot>

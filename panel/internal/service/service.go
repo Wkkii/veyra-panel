@@ -9,6 +9,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"sync"
 	"time"
@@ -42,7 +43,18 @@ type Service struct {
 	// totpMu serialises second-factor checks, so one code or recovery code
 	// cannot be spent by two logins at once.
 	totpMu sync.Mutex
+	// log is optional (nil in most tests); background work — webhook
+	// delivery, exit probes — reports through it when set.
+	log *slog.Logger
+	// Webhook suppression ledger and exit-probe state, built lazily.
+	notifyOnce sync.Once
+	notifySt   *notifyState
+	probeOnce  sync.Once
+	probeSt    *exitProbeState
 }
+
+// SetLogger wires the panel logger in for background work.
+func (s *Service) SetLogger(log *slog.Logger) { s.log = log }
 
 func New(st *store.Store) *Service {
 	return &Service{st: st, notify: nopNotifier{}}

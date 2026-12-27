@@ -111,6 +111,16 @@ type conn struct {
 	online   atomic.Pointer[[]string]
 	ips      atomic.Pointer[map[string]int]
 	state    atomic.Pointer[StateData]
+
+	// Latest system report and traffic rate, for the dashboard. Guarded by
+	// healthMu; written on every stats report, read on page renders.
+	healthMu  sync.Mutex
+	system    *SystemStats
+	rateUp    float64 // bytes/sec, from the last stats delta over its interval
+	rateDown  float64
+	lastStats time.Time
+	nodeName  string // cached at hello, for notifications
+	helloed   bool   // hello received: this connection counts as "online"
 }
 
 // ── connection lifecycle ────────────────────────────────────────────────────
@@ -204,12 +214,23 @@ func (h *Hub) serve(ctx context.Context, nodeID int64, host, remoteIP string, ws
 
 	defer func() {
 		h.mu.Lock()
-		if h.conns[nodeID] == c {
+		wasCurrent := h.conns[nodeID] == c
+		if wasCurrent {
 			delete(h.conns, nodeID)
 		}
 		h.mu.Unlock()
 		ws.Close(websocket.StatusNormalClosure, "")
 		h.log.Info("node disconnected", "node", nodeID)
+		// Only a connection that actually came up and was not replaced by a
+		// reconnect counts as going offline; the webhook layer suppresses
+		// repeats, so a flapping node cannot flood it.
+		c.healthMu.Lock()
+		helloed, name := c.helloed, c.nodeName
+		c.healthMu.Unlock()
+		if wasCurrent && helloed {
+			h.svc.Notify("node_offline", name,
+				fmt.Sprintf("节点「%s」已离线（控制通道断开）。", name))
+		}
 	}()
 
 	go h.keepalive(ctx, c)
@@ -281,6 +302,18 @@ func (h *Hub) dispatch(ctx context.Context, c *conn, data []byte) error {
 		if err := h.svc.MarkNodeSeen(c.nodeID, version); err != nil {
 			h.log.Warn("mark node seen", "node", c.nodeID, "error", err)
 		}
+		name := fmt.Sprintf("#%d", c.nodeID)
+		if node, err := h.svc.Node(c.nodeID); err == nil && node.Name != "" {
+			name = node.Name
+		}
+		c.healthMu.Lock()
+		already := c.helloed
+		c.helloed, c.nodeName = true, name
+		c.healthMu.Unlock()
+		if !already {
+			h.svc.Notify("node_online", name,
+				fmt.Sprintf("节点「%s」已上线。", name))
+		}
 		h.log.Info("node connected", "node", c.nodeID,
 			"version", hello.Version, "singbox", hello.SingboxVersion, "xray", hello.XrayVersion,
 			"host", hello.Hostname, "proto", hello.Proto, "caps", hello.Caps)
@@ -336,6 +369,7 @@ func (h *Hub) dispatch(ctx context.Context, c *conn, data []byte) error {
 		if err := json.Unmarshal(env.Data, &s); err != nil {
 			return fmt.Errorf("stats: %w", err)
 		}
+		h.noteStats(c, s)
 		if env.ID != 0 && s.Epoch != "" && c.statsAck.Load() {
 			return h.applyNumberedStats(ctx, c, env.ID, s)
 		}
@@ -599,6 +633,73 @@ func (h *Hub) flush() {
 		}(c)
 	}
 	wg.Wait()
+}
+
+// noteStats retains the node's latest system report and derives an
+// approximate current rate from the traffic delta over the time since the
+// previous report. Approximate on purpose: reports arrive every ~30s, so
+// this is "recent average", not an instantaneous gauge.
+func (h *Hub) noteStats(c *conn, s StatsData) {
+	now := time.Now()
+	var up, down int64
+	for _, u := range s.Users {
+		if u.Up > 0 {
+			up += u.Up
+		}
+		if u.Down > 0 {
+			down += u.Down
+		}
+	}
+	c.healthMu.Lock()
+	defer c.healthMu.Unlock()
+	if s.System != nil {
+		sys := *s.System
+		// Clamp what a broken or hostile node could put on the dashboard.
+		if sys.CPU < 0 {
+			sys.CPU = 0
+		}
+		if sys.CPU > 10000 {
+			sys.CPU = 10000
+		}
+		if sys.MemUsed < 0 {
+			sys.MemUsed = 0
+		}
+		if sys.MemTotal < 0 {
+			sys.MemTotal = 0
+		}
+		if sys.Uptime < 0 {
+			sys.Uptime = 0
+		}
+		c.system = &sys
+	}
+	if !c.lastStats.IsZero() {
+		if elapsed := now.Sub(c.lastStats).Seconds(); elapsed >= 1 && elapsed <= 600 {
+			c.rateUp = float64(up) / elapsed
+			c.rateDown = float64(down) / elapsed
+		}
+	}
+	c.lastStats = now
+}
+
+// NodeHealth returns the retained health for one node.
+func (h *Hub) NodeHealth(nodeID int64) service.NodeHealth {
+	h.mu.RLock()
+	c := h.conns[nodeID]
+	h.mu.RUnlock()
+	if c == nil {
+		return service.NodeHealth{}
+	}
+	c.healthMu.Lock()
+	defer c.healthMu.Unlock()
+	out := service.NodeHealth{RateUp: c.rateUp, RateDown: c.rateDown}
+	if c.system != nil {
+		out.Known = true
+		out.CPU = c.system.CPU
+		out.MemUsed = c.system.MemUsed
+		out.MemTotal = c.system.MemTotal
+		out.Uptime = c.system.Uptime
+	}
+	return out
 }
 
 // ── status for the UI ───────────────────────────────────────────────────────

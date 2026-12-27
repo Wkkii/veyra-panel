@@ -124,6 +124,10 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
   <label data-kinds="import">节点名（留空 = 第一个可用）
     <input name="import_name" placeholder="留空自动选"></label>
 
+  <label data-kinds="socks http" style="display:flex;gap:.4rem;align-items:center;font-size:.85rem">
+    <input type="checkbox" name="probe_off" value="1" style="width:auto" {{if $e}}{{if $e.ProbeOff}}checked{{end}}{{end}}>
+    关闭面板健康探测（出口有 IP 白名单、面板本身连不上时会一直误报时勾）</label>
+
   <label data-kinds="dns">DNS 服务器
     <input name="dns" placeholder="203.0.113.53 或 203.0.113.53:5353"
            value="{{if $e}}{{if eq $e.Kind "dns"}}{{$e.Server}}{{if ne $e.Port 53}}:{{$e.Port}}{{end}}{{end}}{{end}}"></label>

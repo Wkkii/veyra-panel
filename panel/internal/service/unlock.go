@@ -83,7 +83,12 @@ type Exit struct {
 
 	Username string `json:"username,omitempty"` // SOCKS
 	Password string `json:"password,omitempty"` // SOCKS, Shadowsocks
-	Method   string `json:"method,omitempty"`   // Shadowsocks
+
+	// ProbeOff disables the panel-side health probe for this exit. For an
+	// exit the panel itself cannot use — a SOCKS whitelist that only admits
+	// the front nodes, say — probing would report a permanent false alarm.
+	ProbeOff bool   `json:"probe_off,omitempty"`
+	Method   string `json:"method,omitempty"` // Shadowsocks
 
 	UUID     string `json:"uuid,omitempty"`     // VLESS
 	Flow     string `json:"flow,omitempty"`     // VLESS

@@ -3,6 +3,8 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -76,6 +78,13 @@ func (s *Server) renderSettingsWith(w http.ResponseWriter, r *http.Request, save
 	for k, v := range s.domainSettings() {
 		data[k] = v
 	}
+	webhook, err := s.svc.WebhookURL()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	data["WebhookURL"] = webhook
+	data["ExitProbes"] = s.exitProbeRows()
 	if err := s.totpSettings(data); err != nil {
 		s.fail(w, r, err)
 		return
@@ -172,4 +181,76 @@ func (s *Server) postTimezone(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(2 * time.Second)
 		s.restart()
 	}()
+}
+
+// exitProbeRow is one line of the exit-health summary on the settings page.
+type exitProbeRow struct {
+	Name   string
+	Kind   string
+	Status string
+}
+
+func (s *Server) exitProbeRows() []exitProbeRow {
+	unlock, err := s.svc.Unlock()
+	if err != nil {
+		return nil
+	}
+	status := s.svc.ExitProbeStatus()
+	rows := make([]exitProbeRow, 0, len(unlock.Exits))
+	for _, e := range unlock.Exits {
+		row := exitProbeRow{Name: e.Name, Kind: e.Kind, Status: "等待首次探测"}
+		if info, ok := status[e.ID]; ok {
+			switch {
+			case info.Skipped != "":
+				row.Status = "不探测（" + info.Skipped + "）"
+			case info.Down:
+				row.Status = fmt.Sprintf("异常：连续 %d 次探测失败", info.Failures)
+			case info.Failures > 0:
+				row.Status = fmt.Sprintf("最近 %d 次探测失败，观察中", info.Failures)
+			case !info.LastOK.IsZero():
+				row.Status = "正常（" + info.LastOK.Format("15:04") + " 探测通过）"
+			}
+		}
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func (s *Server) postWebhook(w http.ResponseWriter, r *http.Request) {
+	if err := s.svc.SetWebhookURL(r.FormValue("webhook_url")); err != nil {
+		s.errorBanner(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), "invalid: "))
+		return
+	}
+	if strings.TrimSpace(r.FormValue("webhook_url")) == "" {
+		s.renderSettings(w, r, "webhook 已关闭")
+		return
+	}
+	s.renderSettings(w, r, "webhook 已保存，点「发送测试」确认能收到")
+}
+
+func (s *Server) postWebhookTest(w http.ResponseWriter, r *http.Request) {
+	if err := s.svc.TestWebhook(); err != nil {
+		s.errorBanner(w, http.StatusBadRequest, "测试发送失败："+strings.TrimPrefix(err.Error(), "invalid: "))
+		return
+	}
+	s.renderSettings(w, r, "测试通知已发送，去接收端看一眼")
+}
+
+// getBackup downloads a consistent snapshot of the panel database. Auth is
+// the session gate on the route; the file itself contains credential hashes
+// and subscription tokens, so it is never cached and the temp copy is
+// removed as soon as it has been served.
+func (s *Server) getBackup(w http.ResponseWriter, r *http.Request) {
+	path, err := s.svc.Store().BackupTemp()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	defer os.RemoveAll(filepath.Dir(path))
+	name := "veyra-panel-backup-" + time.Now().Format("20060102-150405") + ".db"
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-store, private")
+	http.ServeFile(w, r, path)
+	s.log.Info("database backup downloaded", "remote", r.RemoteAddr)
 }

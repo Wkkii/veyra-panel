@@ -105,6 +105,7 @@ func exitFromForm(r *http.Request) (service.Exit, error) {
 		SNI:       r.FormValue("sni"),
 		PublicKey: r.FormValue("public_key"),
 		ShortID:   r.FormValue("short_id"),
+		ProbeOff:  r.FormValue("probe_off") == "1",
 	}
 	switch e.Kind {
 	case service.ExitImport:

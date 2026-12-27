@@ -29,7 +29,10 @@ type fakeChannel struct {
 }
 
 func (f *fakeChannel) XrayCapable(int64) (bool, bool) { return f.xray, f.connected }
-func (f *fakeChannel) XrayUnlockCapable(int64) bool   { return f.xray && f.connected }
+func (f *fakeChannel) NodeHealth(int64) service.NodeHealth {
+	return service.NodeHealth{Known: f.connected, CPU: 12.5, MemUsed: 1 << 30, MemTotal: 2 << 30, Uptime: 90061, RateUp: 1024, RateDown: 2048}
+}
+func (f *fakeChannel) XrayUnlockCapable(int64) bool { return f.xray && f.connected }
 
 func (f *fakeChannel) AppliedRev(int64) (string, bool) { return f.rev, f.revKnown }
 

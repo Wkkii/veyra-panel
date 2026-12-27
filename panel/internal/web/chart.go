@@ -4,23 +4,27 @@ import (
 	"fmt"
 	"html/template"
 	"strings"
+	"time"
 
 	"github.com/Zayvian/veyra-panel/internal/service"
 )
 
-// trafficChart renders a bar chart as inline SVG.
+// trafficChart renders a bar chart as inline SVG: one bar per day with its
+// date and total labelled, today highlighted, empty days shown as a visible
+// zero tick. Hovering a bar breaks the day into up/down.
 //
-// Server-rendered rather than drawn by a charting library: fourteen bars do not
-// justify a JavaScript dependency, a build step, or the bundle that comes with
-// them. The output is styled with currentColor so it follows the page's theme
-// without knowing anything about it.
+// Server-rendered rather than drawn by a charting library: fourteen bars do
+// not justify a JavaScript dependency. No preserveAspectRatio="none" — that
+// stretched bars and text with the card width, which is what made the old
+// chart look deformed on wide screens.
 func trafficChart(days []service.DailyTotal) template.HTML {
 	const (
-		width   = 640
-		height  = 90
-		gap     = 3
-		minBar  = 1 // so a day with a little traffic is still visible
-		baselne = 14
+		width  = 980
+		height = 230
+		top    = 26 // room for value labels above bars
+		bottom = 34 // date labels
+		left   = 64 // y-axis labels
+		right  = 12
 	)
 	if len(days) == 0 {
 		return ""
@@ -32,49 +36,90 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 			peak = d.Bytes
 		}
 	}
-
-	barW := (width - gap*(len(days)-1)) / len(days)
-	plot := height - baselne
+	plotW := width - left - right
+	plotH := height - top - bottom
+	slot := plotW / len(days)
+	barW := slot * 55 / 100
+	if barW > 44 {
+		barW = 44
+	}
+	if barW < 6 {
+		barW = 6
+	}
+	base := top + plotH
+	today := time.Now().UTC().Format("2006-01-02")
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" height="%d" `+
-		`role="img" aria-label="每日流量" preserveAspectRatio="none">`,
-		width, height, height)
+	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="每日流量" style="display:block;height:auto">`,
+		width, height)
+
+	// Gridlines at peak and half peak, labelled on the left.
+	for _, frac := range []struct {
+		num, den int64
+	}{{1, 1}, {1, 2}} {
+		if peak == 0 {
+			break
+		}
+		y := base - int(int64(plotH)*frac.num/frac.den)
+		fmt.Fprintf(&b,
+			`<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="currentColor" opacity="0.14" stroke-dasharray="3 4"/>`+
+				`<text x="%d" y="%d" font-size="11" fill="currentColor" opacity="0.55" text-anchor="end">%s</text>`,
+			left, y, width-right, y, left-8, y+4, humanBytes(peak*frac.num/frac.den))
+	}
+	fmt.Fprintf(&b, `<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="currentColor" opacity="0.35"/>`,
+		left, base, width-right, base)
 
 	for i, d := range days {
-		x := i * (barW + gap)
-		h := minBar
-		if peak > 0 {
-			// int64 throughout: a busy day can exceed what float32 represents
-			// exactly, and a chart that rounds is worse than one that does not.
-			h = int(int64(plot) * d.Bytes / peak)
-			if h < minBar {
-				h = minBar
+		cx := left + i*slot + slot/2
+		x := cx - barW/2
+		h := 0
+		if peak > 0 && d.Bytes > 0 {
+			h = int(int64(plotH) * d.Bytes / peak)
+			if h < 3 {
+				h = 3
 			}
 		}
-		opacity := "0.85"
-		if d.Bytes == 0 {
-			opacity = "0.18"
+		isToday := d.Day.Format("2006-01-02") == today
+		opacity := "0.75"
+		if isToday {
+			opacity = "1"
+		}
+		title := fmt.Sprintf("%s 合计 %s（上行 %s / 下行 %s）",
+			d.Day.Format("01-02"), humanBytes(d.Bytes), humanBytes(d.Up), humanBytes(d.Down))
+		if h > 0 {
+			fmt.Fprintf(&b,
+				`<rect x="%d" y="%d" width="%d" height="%d" rx="3" fill="currentColor" opacity="%s"><title>%s</title></rect>`,
+				x, base-h, barW, h, opacity, title)
+		} else {
+			// Empty day: a short tick on the baseline so zero is visible,
+			// not a missing bar.
+			fmt.Fprintf(&b,
+				`<rect x="%d" y="%d" width="%d" height="3" rx="1" fill="currentColor" opacity="0.25"><title>%s</title></rect>`,
+				x, base-3, barW, title)
+		}
+		// Value above the bar (0 for empty days).
+		vy := base - h - 6
+		if h == 0 {
+			vy = base - 9
+		}
+		weight := ""
+		if isToday {
+			weight = ` font-weight="700"`
 		}
 		fmt.Fprintf(&b,
-			`<rect x="%d" y="%d" width="%d" height="%d" rx="1" `+
-				`fill="currentColor" opacity="%s"><title>%s: %s</title></rect>`,
-			x, plot-h, barW, h, opacity,
-			d.Day.Format("01-02"), humanBytes(d.Bytes))
+			`<text x="%d" y="%d" font-size="11" fill="currentColor" opacity="0.85" text-anchor="middle"%s>%s</text>`,
+			cx, vy, weight, humanBytes(d.Bytes))
+		// Date under the bar; today says so.
+		label := d.Day.Format("01-02")
+		if isToday {
+			label = "今天"
+		}
+		fmt.Fprintf(&b,
+			`<text x="%d" y="%d" font-size="11" fill="currentColor" opacity="0.6" text-anchor="middle"%s>%s</text>`,
+			cx, base+18, weight, label)
 	}
 
-	// Only the ends are labelled. Fourteen dates along an axis this small is
-	// unreadable, and the per-bar tooltips carry the rest.
-	fmt.Fprintf(&b,
-		`<text x="0" y="%d" font-size="9" fill="currentColor" opacity="0.5">%s</text>`+
-			`<text x="%d" y="%d" font-size="9" fill="currentColor" opacity="0.5" `+
-			`text-anchor="end">%s</text>`,
-		height-3, days[0].Day.Format("01-02"),
-		width, height-3, days[len(days)-1].Day.Format("01-02"))
-
 	b.WriteString(`</svg>`)
-
-	// The only interpolated values are formatted numbers and dates produced
-	// above, so this is safe to mark as HTML.
+	// Only formatted numbers and dates are interpolated, so this is safe.
 	return template.HTML(b.String())
 }

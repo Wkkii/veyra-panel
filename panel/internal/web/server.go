@@ -164,6 +164,9 @@ type NodeChannel interface {
 	// XrayUnlockCapable says whether that Xray part carries the node's
 	// unlock routing.
 	XrayUnlockCapable(nodeID int64) bool
+	// NodeHealth is the node's latest system report and recent rate.
+	// Known is false when it has not reported.
+	NodeHealth(nodeID int64) service.NodeHealth
 }
 
 func New(svc *service.Service, nodes NodeChannel, log *slog.Logger, secureCookies bool) (*Server, error) {
@@ -294,6 +297,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings/share-template", s.auth(s.requireCSRF(http.HandlerFunc(s.postShareTemplate))))
 	mux.Handle("POST /settings/sub-groups", s.auth(s.requireCSRF(http.HandlerFunc(s.postSubGroups))))
 	mux.Handle("POST /settings/announcement", s.auth(s.requireCSRF(http.HandlerFunc(s.postAnnouncement))))
+	mux.Handle("POST /settings/webhook", s.auth(s.requireCSRF(http.HandlerFunc(s.postWebhook))))
+	mux.Handle("POST /settings/webhook/test", s.auth(s.requireCSRF(http.HandlerFunc(s.postWebhookTest))))
+	mux.Handle("GET /settings/backup", s.auth(http.HandlerFunc(s.getBackup)))
 	mux.Handle("POST /settings/2fa/begin", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPBegin))))
 	mux.Handle("POST /settings/2fa/enable", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPEnable))))
 	mux.Handle("POST /settings/2fa/disable", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPDisable))))

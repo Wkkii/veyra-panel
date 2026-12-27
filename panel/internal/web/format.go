@@ -14,9 +14,18 @@ import (
 func templateFuncs() template.FuncMap {
 	return template.FuncMap{
 		"bytes": humanBytes,
-		"date":  formatDate,
-		"ago":   formatAgo,
-		"pct":   percent,
+		"rate":  humanRate,
+		"mempct": func(used, total int64) string {
+			if total <= 0 {
+				return "—"
+			}
+			return fmt.Sprintf("%.0f%%", float64(used)/float64(total)*100)
+		},
+		"cpu":    func(v float64) string { return fmt.Sprintf("%.1f%%", v) },
+		"uptime": humanUptime,
+		"date":   formatDate,
+		"ago":    formatAgo,
+		"pct":    percent,
 
 		// How an inbound's protocol is named, Xray inbounds included.
 		"protoLabel": service.ProtocolLabel,
@@ -167,4 +176,27 @@ func percent(used, limit int64) string {
 		p = 100
 	}
 	return fmt.Sprintf("%.0f%%", p)
+}
+
+// humanRate renders a bytes/sec rate. Sub-KiB rates are noise on a proxy
+// node and render as 0 B/s rather than a jittery three-digit number.
+func humanRate(bps float64) string {
+	if bps < 1024 {
+		return "0 B/s"
+	}
+	return humanBytes(int64(bps)) + "/s"
+}
+
+// humanUptime renders seconds as 3天4小时 / 5小时12分 / 9分.
+func humanUptime(sec int64) string {
+	switch {
+	case sec >= 86400:
+		return fmt.Sprintf("%d天%d小时", sec/86400, sec%86400/3600)
+	case sec >= 3600:
+		return fmt.Sprintf("%d小时%d分", sec/3600, sec%3600/60)
+	case sec >= 60:
+		return fmt.Sprintf("%d分", sec/60)
+	default:
+		return fmt.Sprintf("%d秒", sec)
+	}
 }

@@ -10,6 +10,8 @@ import (
 type DailyTotal struct {
 	Day   time.Time
 	Bytes int64
+	Up    int64
+	Down  int64
 }
 
 // TrafficHistory returns the last n days, oldest first, with empty days filled
@@ -26,18 +28,17 @@ func (s *Service) TrafficHistory(days int) ([]DailyTotal, error) {
 	if err != nil {
 		return nil, err
 	}
-	byDay := make(map[int64]int64, len(rows))
+	byDay := make(map[int64]DailyTotal, len(rows))
 	for _, r := range rows {
-		byDay[r.Day] = r.Up + r.Down
+		byDay[r.Day] = DailyTotal{Bytes: r.Up + r.Down, Up: r.Up, Down: r.Down}
 	}
 
 	today := time.Now().UTC().Unix() / 86400
 	out := make([]DailyTotal, 0, days)
 	for d := today - int64(days) + 1; d <= today; d++ {
-		out = append(out, DailyTotal{
-			Day:   time.Unix(d*86400, 0).UTC(),
-			Bytes: byDay[d],
-		})
+		dt := byDay[d]
+		dt.Day = time.Unix(d*86400, 0).UTC()
+		out = append(out, dt)
 	}
 	return out, nil
 }

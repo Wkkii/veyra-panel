@@ -119,6 +119,35 @@
         style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.ShareTemplate}}</textarea>
       <button style="margin-top:.6rem">保存话术</button>
     </form>
+    <form class="card" hx-post="{{panelPath "/settings/webhook"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
+      <h2 style="margin-top:0">通知 Webhook</h2>
+      <p class="dim" style="margin:.2rem 0 .8rem;font-size:.85rem">
+        节点上下线、登录锁定、解锁出口探测失败/恢复、用户流量到 80% 时，面板会向这个地址 POST 一条 JSON
+        （<code class="mono">{"event","message","time"}</code>）。同一事件 30 分钟内只发一次，节点反复上下线不会刷屏。
+        <strong>留空就是关闭</strong>（默认关闭）。可填自建的转发服务、Telegram/企业微信机器人桥等能收 JSON 的地址。
+      </p>
+      <label>Webhook 地址
+        <input name="webhook_url" type="url" value="{{.WebhookURL}}" placeholder="https://example.com/hook（留空 = 关闭）" autocomplete="off">
+      </label>
+      <button style="margin-top:.6rem">保存 Webhook</button>
+      <button class="ghost" formnovalidate style="margin-top:.6rem" hx-post="{{panelPath "/settings/webhook/test"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">发送测试</button>
+      {{if .ExitProbes}}
+      <p class="dim" style="margin:.9rem 0 .3rem;font-size:.85rem"><strong>解锁出口探测</strong>（每 5 分钟从面板经 SOCKS5/HTTP 出口访问一次探测页，连续 3 次失败才报异常）：</p>
+      <table style="width:100%">
+        <tbody>
+        {{range .ExitProbes}}<tr><td>{{.Name}} <span class="dim" style="font-size:.8rem">{{.Kind}}</span></td><td class="dim" style="font-size:.85rem">{{.Status}}</td></tr>{{end}}
+        </tbody>
+      </table>
+      {{end}}
+    </form>
+    <div class="card">
+      <h2 style="margin-top:0">数据库备份</h2>
+      <p class="dim" style="margin:.2rem 0 .8rem;font-size:.85rem">
+        下载一份当前数据库的一致性快照（用户、节点、订阅、设置都在里面）。
+        <strong>文件里含密码哈希和订阅令牌</strong>，请当密码一样保管，不要发给任何人。
+      </p>
+      <a href="{{panelPath "/settings/backup"}}"><button type="button">下载备份 .db</button></a>
+    </div>
     {{template "totp-card" .}}
     <form class="card" hx-post="{{panelPath "/settings/force-subscription-refresh"}}" hx-target="#settings" hx-swap="innerHTML" hx-confirm="这会立即让所有用户的旧节点配置失效，并断开现有连接。用户须更新原订阅后才能恢复。确定继续吗？">
       <h2 style="margin-top:0">强制全员更新订阅</h2>
