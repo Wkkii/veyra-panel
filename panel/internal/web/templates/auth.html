@@ -98,8 +98,8 @@
         </tr>
       {{end}}
       </tbody>
-      <tfoot><tr>
-        <td colspan="3" class="dim">合计</td>
+      <tfoot><tr class="totals-row">
+        <td colspan="3">合计</td>
         <td class="num dim">{{.NodeTotals.Inbounds}}</td>
         <td class="num dim">{{bytes .NodeTotals.Up}}</td>
         <td class="num dim">{{bytes .NodeTotals.Down}}</td>
