@@ -42,7 +42,7 @@ func (s *Service) RecordTraffic(nodeID int64, usage map[string]Usage) error {
 		return nil
 	}
 
-	day := time.Now().UTC().Unix() / 86400
+	day := DayOrdinal(time.Now())
 	crossed, err := s.st.AddTraffic(nodeID, day, toStoreDeltas(deltas))
 	if err != nil {
 		return err
@@ -63,13 +63,28 @@ func (s *Service) RecordTrafficReport(nodeID int64, epoch string, seq uint64,
 	if err != nil {
 		return false, err
 	}
-	day := time.Now().UTC().Unix() / 86400
+	day := DayOrdinal(time.Now())
 	crossed, duplicate, err := s.st.AddTrafficReport(nodeID, day, epoch, seq, toStoreDeltas(deltas))
 	if err != nil {
 		return false, err
 	}
 	s.crossedLimits(crossed)
 	return duplicate, nil
+}
+
+// DayOrdinal is the traffic table's day bucket for a moment: the calendar
+// date in the panel time zone (time.Local, Asia/Shanghai by default),
+// encoded as days since the epoch. Buckets used to follow UTC, which put
+// the boundary at 08:00 Beijing time and made "today" on the panel mean
+// something nobody reading it expected.
+func DayOrdinal(t time.Time) int64 {
+	y, m, d := t.In(time.Local).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Unix() / 86400
+}
+
+// TodayTrafficByUser is each user's raw up+down since local midnight.
+func (s *Service) TodayTrafficByUser() (map[int64]int64, error) {
+	return s.st.TrafficOnDayByUser(DayOrdinal(time.Now()))
 }
 
 // crossedLimits tells the nodes when a report took someone over their limit.

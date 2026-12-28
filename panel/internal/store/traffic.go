@@ -200,6 +200,27 @@ func (s *Store) TrafficByNode(days int) (map[int64]NodeUsage, error) {
 	return out, rows.Err()
 }
 
+// TrafficOnDayByUser is each user's raw up+down for one day bucket.
+// Users with no traffic that day are absent; the caller reads that as zero.
+func (s *Store) TrafficOnDayByUser(day int64) (map[int64]int64, error) {
+	rows, err := s.db.Query(`
+		SELECT user_id, sum(up + down) FROM traffic
+		WHERE day = ? GROUP BY user_id`, day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]int64{}
+	for rows.Next() {
+		var id, total int64
+		if err := rows.Scan(&id, &total); err != nil {
+			return nil, err
+		}
+		out[id] = total
+	}
+	return out, rows.Err()
+}
+
 // UserTrafficHistory returns the last n days for a user, most recent first,
 // summed across nodes.
 func (s *Store) UserTrafficHistory(userID int64, days int) ([]DailyUsage, error) {

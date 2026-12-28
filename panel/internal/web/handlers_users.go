@@ -43,6 +43,11 @@ func (s *Server) renderUsers(w http.ResponseWriter, r *http.Request, code int) {
 		s.fail(w, r, err)
 		return
 	}
+	today, err := s.svc.TodayTrafficByUser()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	plans, err := s.svc.Plans()
 	if err != nil {
 		s.fail(w, r, err)
@@ -63,6 +68,7 @@ func (s *Server) renderUsers(w http.ResponseWriter, r *http.Request, code int) {
 		"Online":             s.nodes.OnlineUsers(),
 		"IPs":                s.nodes.UserIPCounts(),
 		"Access":             access,
+		"Today":              today,
 		"InboundCount":       len(inbounds),
 		"Plans":              plans,
 		"Attention":          service.NeedsAttention(users, nowFunc()),

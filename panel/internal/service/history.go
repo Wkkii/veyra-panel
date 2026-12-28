@@ -33,7 +33,7 @@ func (s *Service) TrafficHistory(days int) ([]DailyTotal, error) {
 		byDay[r.Day] = DailyTotal{Bytes: r.Up + r.Down, Up: r.Up, Down: r.Down}
 	}
 
-	today := time.Now().UTC().Unix() / 86400
+	today := DayOrdinal(time.Now())
 	out := make([]DailyTotal, 0, days)
 	for d := today - int64(days) + 1; d <= today; d++ {
 		dt := byDay[d]
