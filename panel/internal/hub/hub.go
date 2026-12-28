@@ -116,11 +116,15 @@ type conn struct {
 	// healthMu; written on every stats report, read on page renders.
 	healthMu  sync.Mutex
 	system    *SystemStats
-	rateUp    float64 // bytes/sec, from the last stats delta over its interval
+	rateUp    float64 // bytes/sec, from the last health/stats delta over its interval
 	rateDown  float64
 	lastStats time.Time
-	nodeName  string // cached at hello, for notifications
-	helloed   bool   // hello received: this connection counts as "online"
+	// Cumulative counters from the last health report, diffed for the
+	// realtime rate. lastHealth gates the 30s stats fallback rate.
+	lastTotals map[string]Usage
+	lastHealth time.Time
+	nodeName   string // cached at hello, for notifications
+	helloed    bool   // hello received: this connection counts as "online"
 }
 
 // ── connection lifecycle ────────────────────────────────────────────────────
@@ -374,6 +378,14 @@ func (h *Hub) dispatch(ctx context.Context, c *conn, data []byte) error {
 			return h.applyNumberedStats(ctx, c, env.ID, s)
 		}
 		return h.applyStats(c.nodeID, s)
+
+	case TypeHealth:
+		var hd HealthData
+		if err := json.Unmarshal(env.Data, &hd); err != nil {
+			return fmt.Errorf("health: %w", err)
+		}
+		h.noteHealth(c, hd)
+		return nil
 
 	case TypeOnline:
 		var o OnlineData
@@ -672,13 +684,70 @@ func (h *Hub) noteStats(c *conn, s StatsData) {
 		}
 		c.system = &sys
 	}
-	if !c.lastStats.IsZero() {
+	// The per-second health report owns the rate when it is flowing; the
+	// 30s stats delta is only the fallback for older nodes.
+	if now.Sub(c.lastHealth) > 5*time.Second && !c.lastStats.IsZero() {
 		if elapsed := now.Sub(c.lastStats).Seconds(); elapsed >= 1 && elapsed <= 600 {
 			c.rateUp = float64(up) / elapsed
 			c.rateDown = float64(down) / elapsed
 		}
 	}
 	c.lastStats = now
+}
+
+// noteHealth folds one per-second health report into the dashboard state:
+// system stats replace, and the rate is the cumulative-counter delta over
+// the time since the previous health report. A counter that went backwards
+// (core rebuilt, node restarted) contributes its current value, mirroring
+// the billing delta rule. Display-only; nothing here is billed.
+func (h *Hub) noteHealth(c *conn, hd HealthData) {
+	now := time.Now()
+	c.healthMu.Lock()
+	defer c.healthMu.Unlock()
+	if hd.System != nil {
+		sys := *hd.System
+		if sys.CPU < 0 {
+			sys.CPU = 0
+		}
+		if sys.CPU > 10000 {
+			sys.CPU = 10000
+		}
+		if sys.MemUsed < 0 {
+			sys.MemUsed = 0
+		}
+		if sys.MemTotal < 0 {
+			sys.MemTotal = 0
+		}
+		if sys.Uptime < 0 {
+			sys.Uptime = 0
+		}
+		c.system = &sys
+	}
+	if c.lastTotals != nil && !c.lastHealth.IsZero() {
+		if elapsed := now.Sub(c.lastHealth).Seconds(); elapsed >= 0.2 && elapsed <= 60 {
+			var up, down int64
+			for name, cur := range hd.Totals {
+				before := c.lastTotals[name]
+				du, dd := cur.Up-before.Up, cur.Down-before.Down
+				if du < 0 {
+					du = cur.Up
+				}
+				if dd < 0 {
+					dd = cur.Down
+				}
+				if du > 0 {
+					up += du
+				}
+				if dd > 0 {
+					down += dd
+				}
+			}
+			c.rateUp = float64(up) / elapsed
+			c.rateDown = float64(down) / elapsed
+		}
+	}
+	c.lastTotals = hd.Totals
+	c.lastHealth = now
 }
 
 // NodeHealth returns the retained health for one node.

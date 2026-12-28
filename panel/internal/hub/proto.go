@@ -20,6 +20,7 @@ const (
 	TypeOK     = "ok"
 	TypeError  = "error"
 	TypeStats  = "stats"
+	TypeHealth = "health"
 	TypeOnline = "online"
 	TypeState  = "state"
 	TypePong   = "pong"
@@ -62,10 +63,14 @@ const (
 	// CapWireGuard: built with WireGuard, so config may carry endpoints
 	// (WARP exits, WireGuard inbounds).
 	CapWireGuard = "wireguard"
+	// CapHealth: the node sends a per-second display-only health report
+	// (system stats + cumulative counters); the panel diffs it for the
+	// realtime rate. Billing stays on the 30s stats report.
+	CapHealth = "health"
 )
 
 // PanelCaps is what this panel offers in its welcome.
-var PanelCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL, CapXray, CapXrayUnlock, CapXrayUserUnlock}
+var PanelCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL, CapXray, CapXrayUnlock, CapXrayUserUnlock, CapHealth}
 
 // PanelURLData is the panel's current base URL, sent to a node that reached it
 // through an old domain after the administrator changed it.
@@ -159,6 +164,13 @@ type StatsData struct {
 	// stats_ack; see hub.applyStats.
 	Epoch  string           `json:"epoch,omitempty"`
 	Users  map[string]Usage `json:"users"`
+	System *SystemStats     `json:"system,omitempty"`
+}
+
+// HealthData is the per-second display report: cumulative per-user counters
+// plus system stats. Never billed.
+type HealthData struct {
+	Totals map[string]Usage `json:"totals"`
 	System *SystemStats     `json:"system,omitempty"`
 }
 

@@ -33,6 +33,7 @@ import (
 // them; nothing in the running program writes to them.
 var (
 	statsEvery  = 30 * time.Second
+	healthEvery = 1 * time.Second
 	onlineEvery = 30 * time.Second
 	// Address limits are checked far more often than anything is reported: this
 	// is what stands between one subscription and fifty strangers, and every
@@ -75,6 +76,10 @@ type Engine interface {
 	// but never reported must not be discarded — it is traffic nobody is
 	// billed for.
 	StatsReported()
+
+	// Health returns cumulative counters plus system stats for the
+	// per-second display report. Display-only; never billed.
+	Health() (map[string]proto.Usage, *proto.SystemStats, error)
 
 	// Online lists users with at least one live connection.
 	Online() ([]string, error)
@@ -530,6 +535,8 @@ func (c *Client) reply(ctx context.Context, id uint64, err error) {
 // lasts.
 func (c *Client) report(ctx context.Context) {
 	statsTick := time.NewTicker(statsEvery)
+	healthTick := time.NewTicker(healthEvery)
+	defer healthTick.Stop()
 	onlineTick := time.NewTicker(onlineEvery)
 	limitTick := time.NewTicker(limitEvery)
 	defer statsTick.Stop()
@@ -546,6 +553,20 @@ func (c *Client) report(ctx context.Context) {
 				// The session is gone; Run will reconnect. The baseline is
 				// deliberately not advanced, so this interval is carried into
 				// the next report rather than lost.
+				return
+			}
+
+		case <-healthTick.C:
+			if !c.has(proto.CapHealth) {
+				continue
+			}
+			totals, system, err := c.cfg.Engine.Health()
+			if err != nil {
+				c.log.Debug("read health", "error", err)
+				continue
+			}
+			if err := c.send(ctx, proto.TypeHealth, 0,
+				proto.HealthData{Totals: totals, System: system}); err != nil {
 				return
 			}
 

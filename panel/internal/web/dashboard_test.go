@@ -37,7 +37,7 @@ func TestDashboardListsEveryNodeWithResetDay(t *testing.T) {
 	rec := httptest.NewRecorder()
 	srv.getDashboard(rec, httptest.NewRequest("GET", "/", nil))
 	body := rec.Body.String()
-	for _, want := range []string{"美国节点", "日本节点", "累计合计", "不重置"} {
+	for _, want := range []string{"美国节点", "日本节点", "合计", "不重置"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("dashboard is missing %q", want)
 		}
@@ -60,7 +60,7 @@ func TestDashboardNodesPolling(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	srv.getDashboard(rec, httptest.NewRequest("GET", "/", nil))
-	for _, want := range []string{"/api/dashboard/nodes", "setInterval(tick, 15000)", "data-node-rate="} {
+	for _, want := range []string{"/api/dashboard/nodes", "setInterval(tick, 1000)", "data-node-rate="} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("dashboard missing polling hook %q", want)
 		}

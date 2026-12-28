@@ -233,11 +233,18 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 	rows := make([]nodeTrafficRow, 0, len(nodes))
 	var ledgerTotal int64
+	var totals struct {
+		Inbounds, Up, Down, Period int64
+	}
 	for _, n := range nodes {
 		u := byNode[n.ID]
 		total := u.Up + u.Down
 		period := n.StatsUp + n.StatsDown
 		ledgerTotal += total
+		totals.Inbounds += int64(countInbounds(inbounds, n.ID))
+		totals.Up += n.StatsUp
+		totals.Down += n.StatsDown
+		totals.Period += period
 		rows = append(rows, nodeTrafficRow{
 			Node:      n,
 			Up:        u.Up,
@@ -271,13 +278,14 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		// letting the difference be visible beats picking one and
 		// being quietly wrong.
 		"LedgerTotal": ledgerTotal,
+		"NodeTotals":  totals,
 	})
 }
 
 // getDashboardNodes is the dashboard's polling endpoint: just the live
 // per-node health/rate cells, so the page can refresh them in place
-// instead of reloading. Rates are a ~30s average from node reports, so
-// polling faster than the report interval only re-reads the same numbers.
+// instead of reloading. Nodes report health every second, so the page
+// polls every second for a realtime rate.
 func (s *Server) getDashboardNodes(w http.ResponseWriter, r *http.Request) {
 	nodes, err := s.svc.Nodes()
 	if err != nil {
@@ -285,10 +293,10 @@ func (s *Server) getDashboardNodes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type row struct {
-		ID        int64  `json:"id"`
-		Connected bool   `json:"connected"`
-		Health    string `json:"health"`
-		Uptime    string `json:"uptime"`
+		ID        int64   `json:"id"`
+		Connected bool    `json:"connected"`
+		Health    string  `json:"health"`
+		Uptime    string  `json:"uptime"`
 		RateUp    string  `json:"rate_up"`
 		RateDown  string  `json:"rate_down"`
 		CPU       float64 `json:"cpu"`

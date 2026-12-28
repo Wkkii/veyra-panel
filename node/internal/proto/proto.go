@@ -21,6 +21,7 @@ const (
 	TypeOK     = "ok"
 	TypeError  = "error"
 	TypeStats  = "stats"
+	TypeHealth = "health"
 	TypeOnline = "online"
 	TypeState  = "state"
 	TypePong   = "pong"
@@ -64,11 +65,16 @@ const (
 	// CapWireGuard: built with WireGuard, so config may carry endpoints
 	// (WARP exits, WireGuard inbounds).
 	CapWireGuard = "wireguard"
+	// CapHealth: the node sends a lightweight health report every second —
+	// system stats plus cumulative traffic counters — so the dashboard rate
+	// is realtime. Billing still rides the 30s stats report; health is
+	// display-only and never billed.
+	CapHealth = "health"
 )
 
 // NodeCaps is what every node offers in its hello. CapXray and CapXrayUnlock
 // are added to it at connect time when this node has Xray.
-var NodeCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL}
+var NodeCaps = []string{CapStatsAck, CapConfigRev, CapPanelURL, CapHealth}
 
 // PanelURLData is the panel's new base URL, after its domain was changed.
 type PanelURLData struct {
@@ -194,6 +200,15 @@ type StatsData struct {
 type Usage struct {
 	Up   int64 `json:"up"`
 	Down int64 `json:"down"`
+}
+
+// HealthData is the per-second display report: cumulative per-user counters
+// (the panel diffs successive reports for the realtime rate) plus system
+// stats. Cumulative, unlike StatsData deltas, so a lost health frame costs
+// nothing and nothing here is ever billed.
+type HealthData struct {
+	Totals map[string]Usage `json:"totals"`
+	System *SystemStats     `json:"system,omitempty"`
 }
 
 type SystemStats struct {

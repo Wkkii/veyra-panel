@@ -211,6 +211,37 @@ func (e *Engine) Stats() (map[string]proto.Usage, *proto.SystemStats, error) {
 	return out, systemStats(), nil
 }
 
+// Health returns cumulative per-user counters of both cores plus system
+// stats, for the per-second display report. It touches no baseline: billing
+// deltas are Stats' business alone, so reading this every second cannot
+// lose or double-count traffic.
+func (e *Engine) Health() (map[string]proto.Usage, *proto.SystemStats, error) {
+	e.mu.Lock()
+	running, ctx := e.running, e.ctx
+	e.mu.Unlock()
+
+	_, xtotals, xrunning, xerr := e.x.totals(context.Background())
+	if !running && !xrunning {
+		return nil, systemStats(), nil
+	}
+	out := map[string]proto.Usage{}
+	if running {
+		totals, err := e.readTotals(ctx)
+		if err != nil {
+			return nil, systemStats(), nil
+		}
+		for name, u := range totals {
+			addUsage(out, name, u)
+		}
+	}
+	if xerr == nil {
+		for name, u := range xtotals {
+			addUsage(out, name, u)
+		}
+	}
+	return out, systemStats(), nil
+}
+
 // StatsReported is called once the panel has acknowledged the last report, and
 // is what advances the baseline. Until it is called, the traffic stays pending
 // and is included again in the next report.

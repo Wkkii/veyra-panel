@@ -65,9 +65,9 @@
     {{else}}
     <table class="mobile-cards" data-poll-url="{{panelPath "/api/dashboard/nodes"}}">
       <thead><tr>
-        <th>节点</th><th>状态</th><th>健康</th><th class="num">实时速率</th><th class="num">入站</th>
+        <th>节点</th><th>状态</th><th style="text-align:left">健康</th><th class="num">实时速率</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
-        <th>下次重置</th><th class="num">近 {{.Days}} 天</th><th class="num">累计</th><th class="num">占比</th>
+        <th>下次重置</th><th class="num">累计</th><th class="num">占比</th>
       </tr></thead>
       <tbody>
       {{range .NodeTraffic}}
@@ -78,7 +78,7 @@
           <td data-label="状态">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
               {{else if .Connected}}<span class="pill ok">在线</span>
               {{else}}<span class="pill bad">离线</span>{{end}}</td>
-          <td class="dim" data-label="健康" data-node-health="{{.Node.ID}}" style="font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:150px">
+          <td class="dim health-cell" data-label="健康" data-node-health="{{.Node.ID}}" style="text-align:left;font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:150px">
             {{if .Health.Known}}
             <div style="display:flex;align-items:center;gap:.4rem"><span style="width:2.2rem">CPU</span>
               <span style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><span data-bar="cpu" style="display:block;height:100%;width:{{printf "%.1f" .Health.CPU}}%;background:{{if gt .Health.CPU 85.0}}var(--bad){{else if gt .Health.CPU 70.0}}var(--warn){{else}}var(--accent){{end}}"></span></span>
@@ -94,16 +94,20 @@
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
           <td class="num" data-label="本周期">{{bytes .Period}}</td>
           <td class="dim" data-label="下次重置" style="font-size:.75rem">{{if gt .Node.StatsResetDay 0}}{{nextresetat .Node.StatsResetDay .Node.StatsResetHour .Node.StatsResetMinute}}{{else}}不重置{{end}}</td>
-          <td class="num" data-label="近 {{$.Days}} 天">{{bytes .Recent}}</td>
           <td class="num" data-label="累计">{{bytes .Total}}</td>
           <td class="num dim" data-label="占比">{{pct .Total $.LedgerTotal}}</td>
         </tr>
       {{end}}
       </tbody>
       <tfoot><tr>
-        <td colspan="10" class="dim">累计合计</td>
-        <td class="num">{{bytes .LedgerTotal}}</td>
+        <td colspan="4" class="dim">合计</td>
+        <td class="num dim">{{.NodeTotals.Inbounds}}</td>
+        <td class="num dim">{{bytes .NodeTotals.Up}}</td>
+        <td class="num dim">{{bytes .NodeTotals.Down}}</td>
+        <td class="num">{{bytes .NodeTotals.Period}}</td>
         <td></td>
+        <td class="num">{{bytes .LedgerTotal}}</td>
+        <td class="num dim">100%</td>
       </tr></tfoot>
     </table>
     <p class="dim" style="margin:.8rem 0 0;font-size:.8rem">
@@ -116,9 +120,8 @@
   </div>
 </main>
 <script>
-// Live cells (health + rate) refresh in place every 15s; node reports
-// land about every 30s, so this never shows numbers staler than one
-// report interval. Paused while the tab is hidden.
+// Live cells (health + rate) refresh in place every second; nodes report
+// health every second, so the rate is realtime. Paused while hidden.
 (function(){
   var tbl = document.querySelector('[data-poll-url]');
   if (!tbl) return;
@@ -149,7 +152,7 @@
       })
       .catch(function(){});
   }
-  setInterval(tick, 15000);
+  setInterval(tick, 1000);
   document.addEventListener('visibilitychange', function(){
     if (!document.hidden) tick();
   });

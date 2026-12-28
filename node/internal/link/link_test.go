@@ -89,6 +89,12 @@ func (e *fakeEngine) UpdateUsers(_ context.Context, u proto.UsersData) error {
 	return nil
 }
 
+func (e *fakeEngine) Health() (map[string]proto.Usage, *proto.SystemStats, error) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return e.stats, &proto.SystemStats{CPU: 1}, nil
+}
+
 func (e *fakeEngine) Stats() (map[string]proto.Usage, *proto.SystemStats, error) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
