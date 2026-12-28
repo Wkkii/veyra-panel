@@ -54,10 +54,10 @@ func TestUsersPageTodayTraffic(t *testing.T) {
 	if !strings.Contains(body, "今日") {
 		t.Fatal("今日 column missing")
 	}
-	if !strings.Contains(body, `data-label="今日">3.0 KiB<`) {
+	if !strings.Contains(body, `data-label="今日" style="padding-left:1.6rem">3.0 KiB<`) {
 		t.Fatalf("alice today traffic wrong: %s", body)
 	}
-	if !strings.Contains(body, `data-label="今日">0 B<`) {
+	if !strings.Contains(body, `data-label="今日" style="padding-left:1.6rem">0 B<`) {
 		t.Fatal("bob today traffic should read 0 B")
 	}
 }
