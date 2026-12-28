@@ -24,7 +24,6 @@ type Entry struct {
 	Name string // the inbound tag: unique, stable, and what proxies are named
 	// Label is the configured inbound name, without account or quota suffixes.
 	Label       string
-	Country     string // node's country code, for country groups; empty if unset
 	Protocol    string
 	Address     string // the node's client-facing address
 	Port        int
@@ -156,7 +155,6 @@ func Build(u *store.User, nodes []*store.Node, inbounds []*store.Inbound,
 		e := Entry{
 			Name:        name,
 			Label:       name,
-			Country:     node.Country,
 			Protocol:    in.Protocol,
 			Address:     address,
 			Port:        port,

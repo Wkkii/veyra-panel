@@ -208,8 +208,7 @@ func Clash(entries []Entry, rulesBase string, groups Groups) ([]byte, error) {
 // clashRouting builds the groups, rules and rule lists of routing.go.
 func clashRouting(kept []Entry, rulesBase string, choices Groups) ([]clashGroup, []string, map[string]clashProvider) {
 	nodes, info := splitInfo(kept)
-	countries := countryGroups(kept)
-	plan := choices.plan(append(entryNames(kept), countryGroupNames(countries)...))
+	plan := choices.plan(entryNames(kept))
 
 	var groups []clashGroup
 	// Announcements get a group of their own, listed first so the client
@@ -219,12 +218,7 @@ func clashRouting(kept []Entry, rulesBase string, choices Groups) ([]clashGroup,
 	}
 	groups = append(groups, clashGroup{Name: groupAuto, Type: "url-test", Proxies: nodes,
 		URL: "http://www.gstatic.com/generate_204", Interval: 300, Tolerance: 50})
-	for _, c := range countries {
-		groups = append(groups, clashGroup{Name: c.name, Type: "url-test", Proxies: c.members,
-			URL: "http://www.gstatic.com/generate_204", Interval: 300, Tolerance: 50})
-	}
-	main := append([]string{groupAuto}, countryGroupNames(countries)...)
-	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: append(main, nodes...)})
+	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: append([]string{groupAuto}, nodes...)})
 	for _, g := range plan.groups {
 		groups = append(groups, clashGroup{Name: g.name, Type: "select", Proxies: groupMembers(g, nodes)})
 	}

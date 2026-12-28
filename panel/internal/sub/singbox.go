@@ -183,8 +183,7 @@ func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) 
 // The last result is the route's final outbound.
 func singBoxRouting(kept []Entry, rulesBase string, choices Groups) ([]singbox.ClientOutbound, []singbox.RouteRule, []singbox.RuleSet, string) {
 	nodes, info := splitInfo(kept)
-	countries := countryGroups(kept)
-	plan := choices.plan(append(entryNames(kept), countryGroupNames(countries)...))
+	plan := choices.plan(entryNames(kept))
 	tag := func(t string) string {
 		if t == targetDirect {
 			return tagDirect
@@ -205,12 +204,7 @@ func singBoxRouting(kept []Entry, rulesBase string, choices Groups) ([]singbox.C
 	}
 	groups = append(groups, singbox.ClientOutbound{Type: "urltest", Tag: groupAuto, Outbounds: nodes,
 		URL: "http://www.gstatic.com/generate_204", Interval: "5m"})
-	for _, c := range countries {
-		groups = append(groups, singbox.ClientOutbound{Type: "urltest", Tag: c.name, Outbounds: c.members,
-			URL: "http://www.gstatic.com/generate_204", Interval: "5m"})
-	}
-	main := append([]string{groupAuto}, countryGroupNames(countries)...)
-	groups = append(groups, selector(groupProxy, append(main, nodes...)))
+	groups = append(groups, selector(groupProxy, append([]string{groupAuto}, nodes...)))
 	for _, g := range plan.groups {
 		groups = append(groups, selector(g.name, groupMembers(g, nodes)))
 	}

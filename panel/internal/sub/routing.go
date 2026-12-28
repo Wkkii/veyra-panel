@@ -1,9 +1,6 @@
 package sub
 
-import (
-	"sort"
-	"strings"
-)
+import "strings"
 
 // The routing both full-config formats share: which proxy groups a client sees
 // and which traffic each one carries. Clash and sing-box spell it differently;
@@ -266,102 +263,4 @@ func splitInfo(kept []Entry) (nodes, info []string) {
 		return info, nil
 	}
 	return nodes, info
-}
-
-// countryGroup is a url-test group holding every node of one country, so a
-// user can pick a region (🇭🇰香港) instead of a single node.
-type countryGroup struct {
-	name    string
-	members []string
-}
-
-// countryNames labels the countries this panel actually serves; any other
-// two-letter code gets its flag plus the code itself.
-var countryNames = map[string]string{
-	"HK": "🇭🇰香港",
-	"US": "🇺🇸美国",
-	"JP": "🇯🇵日本",
-	"SG": "🇸🇬新加坡",
-	"TW": "🇹🇼台湾",
-	"KR": "🇰🇷韩国",
-	"CN": "🇨🇳中国",
-	"GB": "🇬🇧英国",
-	"DE": "🇩🇪德国",
-	"FR": "🇫🇷法国",
-	"NL": "🇳🇱荷兰",
-	"CA": "🇨🇦加拿大",
-	"AU": "🇦🇺澳大利亚",
-}
-
-// countryOrder puts the usual regions first; the rest follow by code.
-var countryOrder = map[string]int{"HK": 0, "US": 1, "JP": 2, "SG": 3}
-
-func countryGroupName(code string) string {
-	if n, ok := countryNames[code]; ok {
-		return n
-	}
-	if len(code) == 2 {
-		flag := string([]rune{
-			0x1F1E6 + rune(code[0]-'A'),
-			0x1F1E6 + rune(code[1]-'A'),
-		})
-		return flag + code
-	}
-	return code
-}
-
-// countryGroups groups a subscription's real nodes by their node's country.
-// Only countries present among the user's own nodes appear, so a scoped user
-// never sees a region they have no node in. Info entries and entries with no
-// country are left out. A group name that would clash with an entry name
-// gains a 节点 suffix rather than failing the whole file.
-func countryGroups(kept []Entry) []countryGroup {
-	byCode := map[string][]string{}
-	var codes []string
-	taken := map[string]bool{groupNotice: true, groupProxy: true, groupAuto: true}
-	for _, e := range kept {
-		taken[e.Name] = true
-		if e.Info {
-			continue
-		}
-		code := strings.ToUpper(strings.TrimSpace(e.Country))
-		if code == "" {
-			continue
-		}
-		if _, ok := byCode[code]; !ok {
-			codes = append(codes, code)
-		}
-		byCode[code] = append(byCode[code], e.Name)
-	}
-	sort.Slice(codes, func(i, j int) bool {
-		oi, oki := countryOrder[codes[i]]
-		oj, okj := countryOrder[codes[j]]
-		if oki && okj {
-			return oi < oj
-		}
-		if oki != okj {
-			return oki
-		}
-		return codes[i] < codes[j]
-	})
-	out := make([]countryGroup, 0, len(codes))
-	for _, code := range codes {
-		name := countryGroupName(code)
-		if taken[name] {
-			name += "节点"
-		}
-		taken[name] = true
-		out = append(out, countryGroup{name: name, members: byCode[code]})
-	}
-	return out
-}
-
-// countryGroupNames is just the names, for the main group's member list and
-// for keeping custom service-group names from clashing with them.
-func countryGroupNames(groups []countryGroup) []string {
-	out := make([]string, len(groups))
-	for i, g := range groups {
-		out[i] = g.name
-	}
-	return out
 }
