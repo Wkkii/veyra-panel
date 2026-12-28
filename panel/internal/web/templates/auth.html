@@ -65,7 +65,7 @@
     {{else}}
     <table class="mobile-cards" data-poll-url="{{panelPath "/api/dashboard/nodes"}}">
       <thead><tr>
-        <th>节点</th><th>状态</th><th style="text-align:left">健康</th><th class="num">实时速率</th><th class="num">入站</th>
+        <th>节点</th><th>状态</th><th style="text-align:center">健康</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
         <th>下次重置</th><th class="num">累计</th><th class="num">占比</th>
       </tr></thead>
@@ -88,7 +88,6 @@
               <span data-label-mem>{{mempct .Health.MemUsed .Health.MemTotal}}{{if gt .Health.MemTotal 0}} · {{bytes .Health.MemUsed}}/{{bytes .Health.MemTotal}}{{end}}</span></div>
             <div data-label-uptime style="font-size:.72rem;margin-top:3px">已运行 {{uptime .Health.Uptime}}</div>
             {{else}}—{{end}}</td>
-          <td class="num dim" data-label="实时速率" data-node-rate="{{.Node.ID}}" style="font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">{{if .Connected}}↑ {{rate .Health.RateUp}}<div>↓ {{rate .Health.RateDown}}</div>{{else}}—{{end}}</td>
           <td class="num dim" data-label="入站">{{.Inbounds}}</td>
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
@@ -100,7 +99,7 @@
       {{end}}
       </tbody>
       <tfoot><tr>
-        <td colspan="4" class="dim">合计</td>
+        <td colspan="3" class="dim">合计</td>
         <td class="num dim">{{.NodeTotals.Inbounds}}</td>
         <td class="num dim">{{bytes .NodeTotals.Up}}</td>
         <td class="num dim">{{bytes .NodeTotals.Down}}</td>
@@ -120,8 +119,7 @@
   </div>
 </main>
 <script>
-// Live cells (health + rate) refresh in place every second; nodes report
-// health every second, so the rate is realtime. Paused while hidden.
+// Health cells refresh in place every 5 seconds. Paused while hidden.
 (function(){
   var tbl = document.querySelector('[data-poll-url]');
   if (!tbl) return;
@@ -144,15 +142,13 @@
             if (lc) lc.textContent = n.cpu_label;
             if (lm) lm.textContent = n.mem_label;
             if (lu) lu.textContent = n.uptime;
-          }
-          var c = document.querySelector('[data-node-rate="'+n.id+'"]');
-          if (c) c.innerHTML = n.connected
+          }          if (c) c.innerHTML = n.connected
             ? '↑ ' + n.rate_up + '<div>↓ ' + n.rate_down + '</div>' : '—';
         });
       })
       .catch(function(){});
   }
-  setInterval(tick, 1000);
+  setInterval(tick, 5000);
   document.addEventListener('visibilitychange', function(){
     if (!document.hidden) tick();
   });

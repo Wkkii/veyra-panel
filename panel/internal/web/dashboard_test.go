@@ -60,7 +60,7 @@ func TestDashboardNodesPolling(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	srv.getDashboard(rec, httptest.NewRequest("GET", "/", nil))
-	for _, want := range []string{"/api/dashboard/nodes", "setInterval(tick, 1000)", "data-node-rate="} {
+	for _, want := range []string{"/api/dashboard/nodes", "setInterval(tick, 5000)"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Fatalf("dashboard missing polling hook %q", want)
 		}
