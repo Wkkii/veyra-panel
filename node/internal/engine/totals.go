@@ -3,8 +3,11 @@ package engine
 import (
 	"context"
 	"fmt"
+	"os"
 	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/sagernet/sing-box/adapter"
@@ -89,14 +92,84 @@ func splitUserCounter(counter string) (name, direction string, ok bool) {
 
 var startedAt = time.Now()
 
-// systemStats reports what the panel displays about the host. Deliberately
-// cheap: memory from the Go runtime rather than the OS, because a node exists
-// to move packets and this runs every thirty seconds.
+var cpuSample struct {
+	sync.Mutex
+	idle, total uint64
+}
+
+// systemStats reports what the panel displays about the host: CPU% since
+// the previous report and memory from /proc, falling back to the Go
+// runtime where /proc is absent. Runs every thirty seconds, so reading
+// two small proc files is noise next to moving packets.
 func systemStats() *proto.SystemStats {
-	var m runtime.MemStats
-	runtime.ReadMemStats(&m)
-	return &proto.SystemStats{
-		MemUsed: int64(m.Sys),
-		Uptime:  int64(time.Since(startedAt).Seconds()),
+	out := &proto.SystemStats{Uptime: int64(time.Since(startedAt).Seconds())}
+	if raw, err := os.ReadFile("/proc/meminfo"); err == nil {
+		out.MemUsed, out.MemTotal = parseMeminfo(string(raw))
 	}
+	if out.MemTotal == 0 {
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		out.MemUsed = int64(m.Sys)
+	}
+	if raw, err := os.ReadFile("/proc/stat"); err == nil {
+		if idle, total, ok := parseProcStat(string(raw)); ok {
+			cpuSample.Lock()
+			if cpuSample.total > 0 && total > cpuSample.total {
+				dTotal := float64(total - cpuSample.total)
+				dIdle := float64(idle - cpuSample.idle)
+				out.CPU = (1 - dIdle/dTotal) * 100
+			}
+			cpuSample.idle, cpuSample.total = idle, total
+			cpuSample.Unlock()
+		}
+	}
+	return out
+}
+
+// parseMeminfo returns used (total-available) and total bytes.
+func parseMeminfo(raw string) (used, total int64) {
+	var avail int64
+	for _, line := range strings.Split(raw, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 2 {
+			continue
+		}
+		kb, err := strconv.ParseInt(f[1], 10, 64)
+		if err != nil {
+			continue
+		}
+		switch f[0] {
+		case "MemTotal:":
+			total = kb * 1024
+		case "MemAvailable:":
+			avail = kb * 1024
+		}
+	}
+	if total > 0 && avail > 0 && avail <= total {
+		used = total - avail
+	}
+	return used, total
+}
+
+// parseProcStat returns idle (idle+iowait) and total jiffies from the
+// aggregate cpu line.
+func parseProcStat(raw string) (idle, total uint64, ok bool) {
+	for _, line := range strings.Split(raw, "\n") {
+		f := strings.Fields(line)
+		if len(f) < 9 || f[0] != "cpu" {
+			continue
+		}
+		for i, v := range f[1:] {
+			n, err := strconv.ParseUint(v, 10, 64)
+			if err != nil {
+				return 0, 0, false
+			}
+			total += n
+			if i == 3 || i == 4 { // idle, iowait
+				idle += n
+			}
+		}
+		return idle, total, total > 0
+	}
+	return 0, 0, false
 }

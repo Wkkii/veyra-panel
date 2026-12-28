@@ -8,7 +8,9 @@
 package web
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"sort"
 	"time"
@@ -270,6 +272,57 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		// being quietly wrong.
 		"LedgerTotal": ledgerTotal,
 	})
+}
+
+// getDashboardNodes is the dashboard's polling endpoint: just the live
+// per-node health/rate cells, so the page can refresh them in place
+// instead of reloading. Rates are a ~30s average from node reports, so
+// polling faster than the report interval only re-reads the same numbers.
+func (s *Server) getDashboardNodes(w http.ResponseWriter, r *http.Request) {
+	nodes, err := s.svc.Nodes()
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	type row struct {
+		ID        int64  `json:"id"`
+		Connected bool   `json:"connected"`
+		Health    string `json:"health"`
+		Uptime    string `json:"uptime"`
+		RateUp    string  `json:"rate_up"`
+		RateDown  string  `json:"rate_down"`
+		CPU       float64 `json:"cpu"`
+		MemPct    float64 `json:"mem_pct"`
+		CPULabel  string  `json:"cpu_label"`
+		MemLabel  string  `json:"mem_label"`
+	}
+	out := make([]row, 0, len(nodes))
+	for _, n := range nodes {
+		h := s.nodes.NodeHealth(n.ID)
+		rw := row{ID: n.ID, Connected: s.nodes.Connected(n.ID),
+			RateUp: humanRate(h.RateUp), RateDown: humanRate(h.RateDown)}
+		if h.Known {
+			mem := "—"
+			if h.MemTotal > 0 {
+				mem = fmt.Sprintf("%.0f%%", float64(h.MemUsed)/float64(h.MemTotal)*100)
+			}
+			rw.CPU = h.CPU
+			if h.MemTotal > 0 {
+				rw.MemPct = float64(h.MemUsed) / float64(h.MemTotal) * 100
+			}
+			rw.CPULabel = humanCPU(h.CPU)
+			rw.MemLabel = mem
+			if h.MemTotal > 0 {
+				rw.MemLabel = fmt.Sprintf("%s · %s/%s", mem, humanBytes(h.MemUsed), humanBytes(h.MemTotal))
+			}
+			rw.Health = fmt.Sprintf("CPU %s · 内存 %s", humanCPU(h.CPU), mem)
+			rw.Uptime = "已运行 " + humanUptime(h.Uptime)
+		}
+		out = append(out, rw)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(out)
 }
 
 // dashboardDays is the window for the "recent" column, matching the

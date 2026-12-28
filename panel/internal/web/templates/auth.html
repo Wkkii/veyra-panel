@@ -63,7 +63,7 @@
     {{if not .NodeTraffic}}
       <p class="dim" style="margin:.5rem">还没有节点。</p>
     {{else}}
-    <table class="mobile-cards">
+    <table class="mobile-cards" data-poll-url="{{panelPath "/api/dashboard/nodes"}}">
       <thead><tr>
         <th>节点</th><th>状态</th><th>健康</th><th class="num">实时速率</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
@@ -78,8 +78,17 @@
           <td data-label="状态">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
               {{else if .Connected}}<span class="pill ok">在线</span>
               {{else}}<span class="pill bad">离线</span>{{end}}</td>
-          <td class="dim" data-label="健康" style="font-size:.8rem">{{if .Health.Known}}CPU {{cpu .Health.CPU}} · 内存 {{mempct .Health.MemUsed .Health.MemTotal}}<div style="font-size:.75rem">已运行 {{uptime .Health.Uptime}}</div>{{else}}—{{end}}</td>
-          <td class="num dim" data-label="实时速率" style="font-size:.8rem">{{if .Connected}}↑ {{rate .Health.RateUp}}<div>↓ {{rate .Health.RateDown}}</div>{{else}}—{{end}}</td>
+          <td class="dim" data-label="健康" data-node-health="{{.Node.ID}}" style="font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:150px">
+            {{if .Health.Known}}
+            <div style="display:flex;align-items:center;gap:.4rem"><span style="width:2.2rem">CPU</span>
+              <span style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><span data-bar="cpu" style="display:block;height:100%;width:{{printf "%.1f" .Health.CPU}}%;background:{{if gt .Health.CPU 85.0}}var(--bad){{else if gt .Health.CPU 70.0}}var(--warn){{else}}var(--accent){{end}}"></span></span>
+              <span data-label-cpu>{{cpu .Health.CPU}}</span></div>
+            <div style="display:flex;align-items:center;gap:.4rem;margin-top:3px"><span style="width:2.2rem">内存</span>
+              <span style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><span data-bar="mem" style="display:block;height:100%;width:{{mempct .Health.MemUsed .Health.MemTotal}};background:var(--ok)"></span></span>
+              <span data-label-mem>{{mempct .Health.MemUsed .Health.MemTotal}}{{if gt .Health.MemTotal 0}} · {{bytes .Health.MemUsed}}/{{bytes .Health.MemTotal}}{{end}}</span></div>
+            <div data-label-uptime style="font-size:.72rem;margin-top:3px">已运行 {{uptime .Health.Uptime}}</div>
+            {{else}}—{{end}}</td>
+          <td class="num dim" data-label="实时速率" data-node-rate="{{.Node.ID}}" style="font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums">{{if .Connected}}↑ {{rate .Health.RateUp}}<div>↓ {{rate .Health.RateDown}}</div>{{else}}—{{end}}</td>
           <td class="num dim" data-label="入站">{{.Inbounds}}</td>
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
@@ -106,5 +115,45 @@
     {{end}}
   </div>
 </main>
+<script>
+// Live cells (health + rate) refresh in place every 15s; node reports
+// land about every 30s, so this never shows numbers staler than one
+// report interval. Paused while the tab is hidden.
+(function(){
+  var tbl = document.querySelector('[data-poll-url]');
+  if (!tbl) return;
+  var url = tbl.getAttribute('data-poll-url');
+  function tick(){
+    if (document.hidden) return;
+    fetch(url, {headers:{'Accept':'application/json'}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(rows){
+        if (!rows) return;
+        rows.forEach(function(n){
+          var h = document.querySelector('[data-node-health="'+n.id+'"]');
+          if (h && n.health) {
+            var bc = h.querySelector('[data-bar="cpu"]'), bm = h.querySelector('[data-bar="mem"]');
+            if (bc) { bc.style.width = Math.min(100, n.cpu||0) + '%';
+              bc.style.background = n.cpu > 85 ? 'var(--bad)' : n.cpu > 70 ? 'var(--warn)' : 'var(--accent)'; }
+            if (bm) { bm.style.width = Math.min(100, n.mem_pct||0) + '%';
+              bm.style.background = n.mem_pct > 90 ? 'var(--bad)' : n.mem_pct > 75 ? 'var(--warn)' : 'var(--ok)'; }
+            var lc = h.querySelector('[data-label-cpu]'), lm = h.querySelector('[data-label-mem]'), lu = h.querySelector('[data-label-uptime]');
+            if (lc) lc.textContent = n.cpu_label;
+            if (lm) lm.textContent = n.mem_label;
+            if (lu) lu.textContent = n.uptime;
+          }
+          var c = document.querySelector('[data-node-rate="'+n.id+'"]');
+          if (c) c.innerHTML = n.connected
+            ? '↑ ' + n.rate_up + '<div>↓ ' + n.rate_down + '</div>' : '—';
+        });
+      })
+      .catch(function(){});
+  }
+  setInterval(tick, 15000);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) tick();
+  });
+})();
+</script>
 {{template "foot" .}}
 {{end}}

@@ -21,7 +21,7 @@ func templateFuncs() template.FuncMap {
 			}
 			return fmt.Sprintf("%.0f%%", float64(used)/float64(total)*100)
 		},
-		"cpu":    func(v float64) string { return fmt.Sprintf("%.1f%%", v) },
+		"cpu":    humanCPU,
 		"uptime": humanUptime,
 		"date":   formatDate,
 		"ago":    formatAgo,
@@ -199,4 +199,12 @@ func humanUptime(sec int64) string {
 	default:
 		return fmt.Sprintf("%d秒", sec)
 	}
+}
+
+// humanCPU keeps a sub-1% reading from rendering as a flat 0.0%.
+func humanCPU(v float64) string {
+	if v > 0 && v < 1 {
+		return fmt.Sprintf("%.2f%%", v)
+	}
+	return fmt.Sprintf("%.1f%%", v)
 }

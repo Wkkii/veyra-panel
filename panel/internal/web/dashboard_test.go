@@ -43,3 +43,31 @@ func TestDashboardListsEveryNodeWithResetDay(t *testing.T) {
 		}
 	}
 }
+
+func TestDashboardNodesPolling(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	svc := service.New(st)
+	if _, _, err := svc.CreateNode("节点A", "a.example.com", "HK", 1000); err != nil {
+		t.Fatal(err)
+	}
+	srv, err := New(svc, &fakeChannel{}, nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	srv.getDashboard(rec, httptest.NewRequest("GET", "/", nil))
+	for _, want := range []string{"/api/dashboard/nodes", "setInterval(tick, 15000)", "data-node-rate="} {
+		if !strings.Contains(rec.Body.String(), want) {
+			t.Fatalf("dashboard missing polling hook %q", want)
+		}
+	}
+	rec = httptest.NewRecorder()
+	srv.getDashboardNodes(rec, httptest.NewRequest("GET", "/api/dashboard/nodes", nil))
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"rate_up"`) {
+		t.Fatalf("polling endpoint = %d %s", rec.Code, rec.Body.String())
+	}
+}

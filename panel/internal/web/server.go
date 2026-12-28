@@ -310,6 +310,7 @@ func (s *Server) Handler() http.Handler {
 	// the user), requireCSRF second (so we know the form was rendered
 	// for that user).
 	mux.Handle("GET /{$}", s.auth(http.HandlerFunc(s.getDashboard)))
+	mux.Handle("GET /api/dashboard/nodes", s.auth(http.HandlerFunc(s.getDashboardNodes)))
 
 	mux.Handle("GET /users", s.auth(http.HandlerFunc(s.listUsers)))
 	mux.Handle("POST /users", s.auth(s.requireCSRF(http.HandlerFunc(s.createUser))))
