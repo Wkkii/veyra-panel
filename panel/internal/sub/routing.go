@@ -13,6 +13,7 @@ import "strings"
 const (
 	groupNotice   = "‼️ 必看公告 ‼️"
 	groupProxy    = "节点选择"
+	groupAuto     = "自动选择"
 	groupAI       = "AI"
 	groupYouTube  = "YouTube"
 	groupNetflix  = "Netflix"
@@ -160,7 +161,7 @@ type routingPlan struct {
 // falls back to the default name, since clients refuse a file with a
 // duplicate name outright.
 func (g Groups) plan(taken []string) routingPlan {
-	used := map[string]bool{groupNotice: true, groupProxy: true, targetDirect: true, "REJECT": true}
+	used := map[string]bool{groupNotice: true, groupProxy: true, groupAuto: true, targetDirect: true, "REJECT": true}
 	for _, n := range taken {
 		used[n] = true
 	}
@@ -213,7 +214,7 @@ func allRuleSets() []ruleSet {
 // reservedNames are names a proxy may not take: they are groups (or, for
 // DIRECT, built in) and a clash between the two fails the whole file.
 var reservedNames = func() map[string]bool {
-	m := map[string]bool{groupNotice: true, groupProxy: true, groupFinal: true, "DIRECT": true, "REJECT": true}
+	m := map[string]bool{groupNotice: true, groupProxy: true, groupAuto: true, groupFinal: true, "DIRECT": true, "REJECT": true}
 	for _, d := range GroupCatalog {
 		m[d.Name] = true
 	}

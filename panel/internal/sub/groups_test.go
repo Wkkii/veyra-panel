@@ -39,7 +39,7 @@ func TestClashCustomGroups(t *testing.T) {
 	for _, g := range cfg.ProxyGroups {
 		names = append(names, g.Name)
 	}
-	want := []string{groupProxy, groupYouTube, "奈飞", groupDisney, groupGoogle, groupMS}
+	want := []string{groupAuto, groupProxy, groupYouTube, "奈飞", groupDisney, groupGoogle, groupMS}
 	if !slices.Equal(names, want) {
 		t.Fatalf("groups = %q, want %q", names, want)
 	}

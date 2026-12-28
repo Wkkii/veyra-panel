@@ -35,15 +35,18 @@ func TestClashRouting(t *testing.T) {
 	for _, g := range cfg.ProxyGroups {
 		names = append(names, g.Name)
 		first[g.Name] = g.Proxies[0]
-		if g.Type != "select" {
-			t.Errorf("%s is %s: nothing is chosen automatically", g.Name, g.Type)
+		if g.Name == groupAuto && g.Type != "url-test" {
+			t.Errorf("%s is %s, want url-test", g.Name, g.Type)
+		}
+		if g.Name != groupAuto && g.Type != "select" {
+			t.Errorf("%s is %s, want select", g.Name, g.Type)
 		}
 	}
-	want := []string{groupProxy, groupAI, groupYouTube, groupNetflix, groupGoogle, groupApple, groupMS, groupFinal}
+	want := []string{groupAuto, groupProxy, groupAI, groupYouTube, groupNetflix, groupGoogle, groupApple, groupMS, groupFinal}
 	if !slices.Equal(names, want) {
 		t.Fatalf("groups = %q, want %q", names, want)
 	}
-	if first[groupProxy] != "东京 01" || first[groupAI] != groupProxy ||
+	if first[groupAuto] != "东京 01" || first[groupProxy] != groupAuto || first[groupAI] != groupProxy ||
 		first[groupApple] != "DIRECT" || first[groupFinal] != groupProxy {
 		t.Fatalf("defaults = %v", first)
 	}
@@ -108,8 +111,8 @@ func TestSingBoxRouting(t *testing.T) {
 	defaults := map[string]string{}
 	for _, ob := range cfg.Outbounds {
 		tags[ob.Tag] = true
-		if ob.Type == "urltest" {
-			t.Errorf("urltest %s is still emitted", ob.Tag)
+		if ob.Type == "urltest" && ob.Tag != groupAuto {
+			t.Errorf("unexpected urltest %s", ob.Tag)
 		}
 		if ob.Type == "selector" {
 			defaults[ob.Tag] = ob.Default
@@ -120,7 +123,7 @@ func TestSingBoxRouting(t *testing.T) {
 			}
 		}
 	}
-	if defaults[groupProxy] != "东京 01" || defaults[groupNetflix] != groupProxy || defaults[groupMS] != tagDirect {
+	if !tags[groupAuto] || defaults[groupProxy] != groupAuto || defaults[groupNetflix] != groupProxy || defaults[groupMS] != tagDirect {
 		t.Fatalf("defaults = %v", defaults)
 	}
 	sets := map[string]bool{}

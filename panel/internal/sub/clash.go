@@ -74,9 +74,12 @@ type clashRealityOpts struct {
 }
 
 type clashGroup struct {
-	Name    string   `yaml:"name"`
-	Type    string   `yaml:"type"`
-	Proxies []string `yaml:"proxies"`
+	Name      string   `yaml:"name"`
+	Type      string   `yaml:"type"`
+	Proxies   []string `yaml:"proxies"`
+	URL       string   `yaml:"url,omitempty"`
+	Interval  int      `yaml:"interval,omitempty"`
+	Tolerance int      `yaml:"tolerance,omitempty"`
 }
 
 // clashProvider is a rule list mihomo downloads and keeps on disk.
@@ -213,7 +216,9 @@ func clashRouting(kept []Entry, rulesBase string, choices Groups) ([]clashGroup,
 	if len(info) > 0 {
 		groups = append(groups, clashGroup{Name: groupNotice, Type: "select", Proxies: info})
 	}
-	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: nodes})
+	groups = append(groups, clashGroup{Name: groupAuto, Type: "url-test", Proxies: nodes,
+		URL: "http://www.gstatic.com/generate_204", Interval: 300, Tolerance: 50})
+	groups = append(groups, clashGroup{Name: groupProxy, Type: "select", Proxies: append([]string{groupAuto}, nodes...)})
 	for _, g := range plan.groups {
 		groups = append(groups, clashGroup{Name: g.name, Type: "select", Proxies: groupMembers(g, nodes)})
 	}

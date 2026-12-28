@@ -95,7 +95,7 @@ func SingBox(entries []Entry, rulesBase string, choices Groups) ([]byte, error) 
 				Address: []string{e.WGAddress + "/32"}, PrivateKey: e.WGPrivateKey,
 				Peers: []singbox.EndpointPeer{{
 					Address: e.Address, Port: e.Port, PublicKey: e.WGPublicKey,
-					AllowedIPs: []string{"0.0.0.0/0"},
+					AllowedIPs:                  []string{"0.0.0.0/0"},
 					PersistentKeepaliveInterval: 25,
 				}},
 			})
@@ -202,7 +202,9 @@ func singBoxRouting(kept []Entry, rulesBase string, choices Groups) ([]singbox.C
 	if len(info) > 0 {
 		groups = append(groups, selector(groupNotice, info))
 	}
-	groups = append(groups, selector(groupProxy, nodes))
+	groups = append(groups, singbox.ClientOutbound{Type: "urltest", Tag: groupAuto, Outbounds: nodes,
+		URL: "http://www.gstatic.com/generate_204", Interval: "5m"})
+	groups = append(groups, selector(groupProxy, append([]string{groupAuto}, nodes...)))
 	for _, g := range plan.groups {
 		groups = append(groups, selector(g.name, groupMembers(g, nodes)))
 	}
