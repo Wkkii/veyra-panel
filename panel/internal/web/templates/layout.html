@@ -50,6 +50,15 @@ tr:last-child td{border-bottom:none}
    under a left-aligned title. */
 td.num,th.num{text-align:right}
 td.num{font-variant-numeric:tabular-nums}
+
+.node-traffic{table-layout:auto;width:100%}
+.node-traffic th,.node-traffic td{min-width:0}
+.node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:13%;overflow-wrap:anywhere}
+.node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:6%;padding-left:0}
+.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:22%}
+.node-traffic th:nth-child(n+4),.node-traffic td:nth-child(n+4){white-space:nowrap}
+@media(max-width:1280px){.node-traffic th,.node-traffic td{padding:.45rem .35rem;font-size:.82rem}.node-traffic td:nth-child(8){padding-left:1rem!important}}
+@media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .25rem;font-size:.78rem}}
 tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
   border-top:1px solid var(--line);border-bottom:none}
 form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
