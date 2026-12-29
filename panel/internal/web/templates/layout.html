@@ -74,7 +74,8 @@ td.num{font-variant-numeric:tabular-nums}
 /* Used/today are right-aligned; extra right padding on used and a wider
    today column keep a clear gap between the two values. */
 .users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:.55rem}
-.users-table th:nth-child(7),.users-table td:nth-child(7){width:10.5%;white-space:nowrap;padding-right:.25rem}
+/* Font colour only (no tint) sets today apart from cumulative used. */
+.users-table th:nth-child(7),.users-table td:nth-child(7){width:10.5%;white-space:nowrap;padding-right:.25rem;color:var(--accent)}
 /* Limit is right-aligned, so without extra right padding its value hugs
    the action buttons in the next column. */
 .users-table th:nth-child(8),.users-table td:nth-child(8){width:10%;min-width:7rem;white-space:nowrap;padding-right:2rem}
