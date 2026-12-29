@@ -27,8 +27,13 @@ document.addEventListener('htmx:configRequest', function (e) {
 :root{--bg:#0f1115;--panel:#171a21;--line:#252a34;--fg:#dfe3ea;--dim:#8b94a5;
       --accent:#4a9eff;--ok:#3ecf8e;--warn:#f0a020;--bad:#e5484d}
 *{box-sizing:border-box}
+/* Sticky footer: body is a full-viewport flex column and the footer
+   takes margin-top:auto, so it sits at the bottom of the screen on
+   short pages and after the content on long ones (never an overlay). */
 body{margin:0;background:var(--bg);color:var(--fg);
-     font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+     font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
+     min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+footer{margin-top:auto}
 a{color:var(--accent);text-decoration:none}
 header{display:flex;align-items:center;gap:1.5rem;padding:0 1.5rem;height:52px;
        background:var(--panel);border-bottom:1px solid var(--line)}
@@ -36,7 +41,7 @@ header .brand{font-weight:700;letter-spacing:.5px}
 header nav{display:flex;gap:1.25rem;flex:1}
 header nav a{color:var(--dim);padding:2px 0;border-bottom:2px solid transparent}
 header nav a.on{color:var(--fg);border-bottom-color:var(--accent)}
-main{max-width:min(97vw,1760px);margin:0 auto;padding:1.5rem 1rem}
+main{width:100%;max-width:min(97vw,1760px);margin:0 auto;padding:1.5rem 1rem}
 h1{font-size:1.1rem;margin:0 0 1rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
       padding:1rem;margin-bottom:1.25rem}
@@ -111,19 +116,19 @@ td.num{font-variant-numeric:tabular-nums}
 /* Rate/status/inbounds/version get extra left padding so the middle of
    the table breathes; the wide page container has the room. */
 .nodes-table th:nth-child(2),.nodes-table td:nth-child(2){white-space:nowrap;padding-left:1.6rem}
-.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){white-space:nowrap;padding-left:2.4rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){white-space:nowrap;padding-left:2.9rem}
 .nodes-table th:nth-child(4),.nodes-table td:nth-child(4){white-space:nowrap;padding-left:3.4rem}
 .nodes-table th:nth-child(5),.nodes-table td:nth-child(5){white-space:nowrap;padding-left:3.2rem}
 .nodes-table th:nth-child(6),.nodes-table td:nth-child(6){white-space:nowrap;padding-left:2.8rem}
 @media(max-width:1280px){.nodes-table th,.nodes-table td{padding:.45rem .35rem;font-size:.82rem}
 .nodes-table th:nth-child(2),.nodes-table td:nth-child(2){padding-left:1.1rem}
-.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:1.7rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:2rem}
 .nodes-table th:nth-child(4),.nodes-table td:nth-child(4){padding-left:2.2rem}
 .nodes-table th:nth-child(5),.nodes-table td:nth-child(5){padding-left:2rem}
 .nodes-table th:nth-child(6),.nodes-table td:nth-child(6){padding-left:1.8rem}}
 @media(max-width:1100px){.nodes-table th,.nodes-table td{padding:.4rem .25rem;font-size:.78rem}
 .nodes-table th:nth-child(2),.nodes-table td:nth-child(2){padding-left:.8rem}
-.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:1.2rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:1.45rem}
 .nodes-table th:nth-child(4),.nodes-table td:nth-child(4){padding-left:1.4rem}
 .nodes-table th:nth-child(5),.nodes-table td:nth-child(5){padding-left:1.3rem}
 .nodes-table th:nth-child(6),.nodes-table td:nth-child(6){padding-left:1.1rem}}
