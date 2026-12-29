@@ -61,15 +61,27 @@ td.num{font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .25rem;font-size:.78rem}}
 .users-table{table-layout:auto;width:100%}
 .users-table th,.users-table td{min-width:0}
-.users-table th:nth-child(1),.users-table td:nth-child(1){width:20%}
+.users-table th:nth-child(1),.users-table td:nth-child(1){width:15%}
 .users-table th:nth-child(2),.users-table td:nth-child(2){width:7%;padding-left:0}
-.users-table th:nth-child(6),.users-table td:nth-child(6),
-.users-table th:nth-child(7),.users-table td:nth-child(7),
-.users-table th:nth-child(8),.users-table td:nth-child(8){width:8%;white-space:nowrap}
-.users-table th:nth-child(9),.users-table td:nth-child(9){width:24%}
+/* Used/today are right-aligned too; extra right padding shifts them left,
+   away from the limit column and buttons. */
+.users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:1.4rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){width:9%;white-space:nowrap;padding-right:1.8rem}
+/* Limit is right-aligned, so without extra right padding its value hugs
+   the action buttons in the next column. */
+.users-table th:nth-child(8),.users-table td:nth-child(8){width:10%;min-width:7rem;white-space:nowrap;padding-right:2rem}
+.users-table th:nth-child(9),.users-table td:nth-child(9){width:24%;padding-left:1rem}
 .users-table td:nth-child(9) button{padding:.3rem .45rem}
-@media(max-width:1280px){.users-table th,.users-table td{padding:.45rem .35rem;font-size:.82rem}.users-table td:nth-child(2){padding-left:0}}
-@media(max-width:1100px){.users-table th,.users-table td{padding:.4rem .25rem;font-size:.78rem}.users-table td:nth-child(9) button{padding:.25rem .35rem;font-size:.75rem}}
+@media(max-width:1280px){.users-table th,.users-table td{padding:.45rem .35rem;font-size:.82rem}.users-table td:nth-child(2){padding-left:0}
+.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:1rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:1.3rem}
+.users-table th:nth-child(8),.users-table td:nth-child(8){padding-right:1.4rem}
+.users-table th:nth-child(9),.users-table td:nth-child(9){padding-left:.7rem}}
+@media(max-width:1100px){.users-table th,.users-table td{padding:.4rem .25rem;font-size:.78rem}.users-table td:nth-child(9) button{padding:.25rem .35rem;font-size:.75rem}
+.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:.7rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:.9rem}
+.users-table th:nth-child(8),.users-table td:nth-child(8){min-width:5.5rem;padding-right:1rem}
+.users-table th:nth-child(9),.users-table td:nth-child(9){padding-left:.5rem}}
 tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
   border-top:1px solid var(--line);border-bottom:none}
 form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
@@ -146,6 +158,8 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   .mobile-cards tbody tr:last-child{border-bottom:0;padding-bottom:0}
   .mobile-cards tbody td{display:block;min-width:0;padding:.25rem 0;border:0;
                           overflow-wrap:anywhere;text-align:left}
+  .users-table tbody td:nth-child(6),.users-table tbody td:nth-child(7),
+  .users-table tbody td:nth-child(8),.users-table tbody td:nth-child(9){padding-left:0;padding-right:0}
   .mobile-cards tbody td[data-label]::before{content:attr(data-label);display:block;
                                               color:var(--dim);font-size:.72rem;margin-bottom:.1rem}
   .mobile-cards tbody td:first-child,
