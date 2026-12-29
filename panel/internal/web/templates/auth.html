@@ -68,7 +68,7 @@
       <thead><tr>
         <th>节点</th><th style="padding-left:0">状态</th><th style="text-align:center">健康</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
-        <th style="padding-left:2.8rem">下次重置</th><th style="text-align:center">累计</th><th style="text-align:center">占比</th>
+        <th>下次重置</th><th style="text-align:center">累计</th><th style="text-align:center">占比</th>
       </tr></thead>
       <tbody>
       {{range .NodeTraffic}}
@@ -93,7 +93,7 @@
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
           <td class="num" data-label="本周期">{{bytes .Period}}</td>
-          <td class="dim" data-label="下次重置" style="font-size:.75rem;padding-left:2.8rem">{{if gt .Node.StatsResetDay 0}}{{nextresetat .Node.StatsResetDay .Node.StatsResetHour .Node.StatsResetMinute}}{{else}}不重置{{end}}</td>
+          <td class="dim" data-label="下次重置" style="font-size:.75rem">{{if gt .Node.StatsResetDay 0}}{{nextresetat .Node.StatsResetDay .Node.StatsResetHour .Node.StatsResetMinute}}{{else}}不重置{{end}}</td>
           <td data-label="累计" style="text-align:center;font-variant-numeric:tabular-nums">{{bytes .Total}}</td>
           <td class="dim" data-label="占比" style="text-align:center;font-variant-numeric:tabular-nums">{{pct .Total $.LedgerTotal}}</td>
         </tr>
