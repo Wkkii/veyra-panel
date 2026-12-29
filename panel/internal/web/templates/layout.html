@@ -106,6 +106,27 @@ td.num{font-variant-numeric:tabular-nums}
 .users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:.25rem}
 .users-table th:nth-child(8),.users-table td:nth-child(8){min-width:5.5rem;padding-right:1rem}
 .users-table th:nth-child(9),.users-table td:nth-child(9){padding-left:.5rem}}
+.nodes-table{table-layout:auto;width:100%}
+.nodes-table th,.nodes-table td{min-width:0}
+/* Rate/status/inbounds/version get extra left padding so the middle of
+   the table breathes; the wide page container has the room. */
+.nodes-table th:nth-child(2),.nodes-table td:nth-child(2){white-space:nowrap;padding-left:1.6rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){white-space:nowrap;padding-left:2.4rem}
+.nodes-table th:nth-child(4),.nodes-table td:nth-child(4){white-space:nowrap;padding-left:2rem}
+.nodes-table th:nth-child(5),.nodes-table td:nth-child(5){white-space:nowrap;padding-left:1.8rem}
+.nodes-table th:nth-child(6),.nodes-table td:nth-child(6){white-space:nowrap;padding-left:1.8rem}
+@media(max-width:1280px){.nodes-table th,.nodes-table td{padding:.45rem .35rem;font-size:.82rem}
+.nodes-table th:nth-child(2),.nodes-table td:nth-child(2){padding-left:1.1rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:1.7rem}
+.nodes-table th:nth-child(4),.nodes-table td:nth-child(4){padding-left:1.4rem}
+.nodes-table th:nth-child(5),.nodes-table td:nth-child(5),
+.nodes-table th:nth-child(6),.nodes-table td:nth-child(6){padding-left:1.25rem}}
+@media(max-width:1100px){.nodes-table th,.nodes-table td{padding:.4rem .25rem;font-size:.78rem}
+.nodes-table th:nth-child(2),.nodes-table td:nth-child(2){padding-left:.8rem}
+.nodes-table th:nth-child(3),.nodes-table td:nth-child(3){padding-left:1.2rem}
+.nodes-table th:nth-child(4),.nodes-table td:nth-child(4){padding-left:1rem}
+.nodes-table th:nth-child(5),.nodes-table td:nth-child(5),
+.nodes-table th:nth-child(6),.nodes-table td:nth-child(6){padding-left:.9rem}}
 tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
   border-top:1px solid var(--line);border-bottom:none}
 form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
@@ -187,6 +208,9 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   .users-table tbody td:nth-child(5),.users-table tbody td:nth-child(6),
   .users-table tbody td:nth-child(7),
   .users-table tbody td:nth-child(8),.users-table tbody td:nth-child(9){min-width:0;padding-left:0;padding-right:0}
+  .nodes-table tbody td:nth-child(2),.nodes-table tbody td:nth-child(3),
+  .nodes-table tbody td:nth-child(4),.nodes-table tbody td:nth-child(5),
+  .nodes-table tbody td:nth-child(6){min-width:0;padding-left:0;padding-right:0;white-space:normal}
   .mobile-cards tbody td[data-label]::before{content:attr(data-label);display:block;
                                               color:var(--dim);font-size:.72rem;margin-bottom:.1rem}
   .mobile-cards tbody td:first-child,
