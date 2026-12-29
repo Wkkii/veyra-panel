@@ -36,7 +36,7 @@ header .brand{font-weight:700;letter-spacing:.5px}
 header nav{display:flex;gap:1.25rem;flex:1}
 header nav a{color:var(--dim);padding:2px 0;border-bottom:2px solid transparent}
 header nav a.on{color:var(--fg);border-bottom-color:var(--accent)}
-main{max-width:1440px;margin:0 auto;padding:1.5rem}
+main{max-width:min(97vw,1760px);margin:0 auto;padding:1.5rem 1rem}
 h1{font-size:1.1rem;margin:0 0 1rem}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
       padding:1rem;margin-bottom:1.25rem}
@@ -61,10 +61,10 @@ td.num{font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .25rem;font-size:.78rem}}
 .users-table{table-layout:auto;width:100%}
 .users-table th,.users-table td{min-width:0}
-/* Name cell carries the subscription links; give it room and let them
-   wrap instead of running under the status pill. */
-.users-table th:nth-child(1),.users-table td:nth-child(1){width:20%;min-width:14rem;padding-right:1rem}
-.users-table .user-links{flex-wrap:wrap;white-space:normal;row-gap:.3rem}
+/* Name cell carries the subscription links on one line; the wider page
+   container gives it room. Narrow screens below let them wrap again. */
+.users-table th:nth-child(1),.users-table td:nth-child(1){width:21%;min-width:17rem;padding-right:1rem}
+.users-table .user-links{flex-wrap:nowrap;white-space:nowrap}
 .users-table th:nth-child(2),.users-table td:nth-child(2){width:8%;min-width:5.5rem;padding-left:1.1rem;white-space:nowrap}
 /* Protocol/IP/expiry sit right of the status pill (which can carry an
    online badge); extra left padding keeps them from crowding it. */
@@ -74,15 +74,19 @@ td.num{font-variant-numeric:tabular-nums}
 /* Used/today are right-aligned; extra right padding on used and a wider
    today column keep a clear gap between the two values. */
 .users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:.55rem}
-/* Font colour only (no tint) sets today apart from cumulative used. */
-.users-table th:nth-child(7),.users-table td:nth-child(7){width:10.5%;white-space:nowrap;padding-right:.25rem;color:var(--accent)}
+.users-table th:nth-child(6){color:#6e7686}
+.users-table td:nth-child(6){color:#a7aebc}
+/* Font colour only (no tint): cumulative stays gray, today's values are
+   bright amber; both headers keep the normal dim header colour. */
+.users-table th:nth-child(7),.users-table td:nth-child(7){width:10.5%;white-space:nowrap;padding-right:.25rem}
+.users-table td:nth-child(7){color:#fbbf24}
 /* Limit is right-aligned, so without extra right padding its value hugs
    the action buttons in the next column. */
 .users-table th:nth-child(8),.users-table td:nth-child(8){width:10%;min-width:7rem;white-space:nowrap;padding-right:2rem}
 .users-table th:nth-child(9),.users-table td:nth-child(9){width:22%;padding-left:1rem}
 .users-table td:nth-child(9) button{padding:.3rem .45rem}
 @media(max-width:1280px){.users-table th,.users-table td{padding:.45rem .35rem;font-size:.82rem}
-.users-table th:nth-child(1),.users-table td:nth-child(1){min-width:12rem;padding-right:.7rem}
+.users-table th:nth-child(1),.users-table td:nth-child(1){min-width:15rem;padding-right:.7rem}
 .users-table th:nth-child(2),.users-table td:nth-child(2){min-width:5rem;padding-left:.85rem}
 .users-table th:nth-child(3),.users-table td:nth-child(3){padding-left:1.5rem}
 .users-table th:nth-child(4),.users-table td:nth-child(4),
@@ -94,7 +98,7 @@ td.num{font-variant-numeric:tabular-nums}
 @media(max-width:1100px){.users-table th,.users-table td{padding:.4rem .25rem;font-size:.78rem}.users-table td:nth-child(9) button{padding:.25rem .35rem;font-size:.75rem}
 .users-table th:nth-child(1),.users-table td:nth-child(1){min-width:10.5rem;padding-right:.5rem}
 .users-table th:nth-child(2),.users-table td:nth-child(2){min-width:4.8rem;padding-left:.65rem}
-.users-table .user-links{gap:.35rem}
+.users-table .user-links{gap:.35rem;flex-wrap:wrap;white-space:normal;row-gap:.3rem}
 .users-table th:nth-child(3),.users-table td:nth-child(3){padding-left:1.05rem}
 .users-table th:nth-child(4),.users-table td:nth-child(4),
 .users-table th:nth-child(5),.users-table td:nth-child(5){padding-left:.7rem}

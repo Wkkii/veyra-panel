@@ -244,7 +244,7 @@ function syncResetTime(f) {
   <table class="mobile-cards users-table">
     <thead><tr>
       <th>名称</th><th>状态</th><th>可用协议</th><th class="num">IP</th><th>到期</th>
-      <th class="num">已用</th><th class="num">今日</th><th class="num">上限</th><th></th>
+      <th class="num">累计</th><th class="num">今日</th><th class="num">上限</th><th></th>
     </tr></thead>
     <tbody>
     {{range .Users}}
@@ -287,7 +287,7 @@ function syncResetTime(f) {
           {{else}}<span class="dim">—</span>{{end}}
         </td>
         <td class="dim" data-label="到期">{{date .ExpiresAt}}</td>
-        <td class="num" data-label="已用">{{bytes .TrafficUsed}}</td>
+        <td class="num" data-label="累计">{{bytes .TrafficUsed}}</td>
         <td class="num" data-label="今日">{{bytes (index $.Today .ID)}}</td>
         <td class="num dim" data-label="上限">
           {{if gt .TrafficLimit 0}}{{bytes .TrafficLimit}}
