@@ -66,10 +66,15 @@ td.num{font-variant-numeric:tabular-nums}
 .users-table th:nth-child(1),.users-table td:nth-child(1){width:20%;min-width:14rem;padding-right:1rem}
 .users-table .user-links{flex-wrap:wrap;white-space:normal;row-gap:.3rem}
 .users-table th:nth-child(2),.users-table td:nth-child(2){width:8%;min-width:5.5rem;padding-left:.6rem;white-space:nowrap}
-/* Used/today are right-aligned too; extra right padding shifts them left,
-   away from the limit column and buttons. */
-.users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:1.4rem}
-.users-table th:nth-child(7),.users-table td:nth-child(7){width:9%;white-space:nowrap;padding-right:1.8rem}
+/* Protocol/IP/expiry sit right of the status pill (which can carry an
+   online badge); extra left padding keeps them from crowding it. */
+.users-table th:nth-child(3),.users-table td:nth-child(3){white-space:nowrap;padding-left:1.5rem}
+.users-table th:nth-child(4),.users-table td:nth-child(4){white-space:nowrap;padding-left:1rem}
+.users-table th:nth-child(5),.users-table td:nth-child(5){white-space:nowrap;padding-left:1rem}
+/* Used/today are right-aligned; modest right padding keeps them clear of
+   the limit column without pushing them into the expiry column. */
+.users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:.8rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){width:9%;white-space:nowrap;padding-right:1.1rem}
 /* Limit is right-aligned, so without extra right padding its value hugs
    the action buttons in the next column. */
 .users-table th:nth-child(8),.users-table td:nth-child(8){width:10%;min-width:7rem;white-space:nowrap;padding-right:2rem}
@@ -78,16 +83,22 @@ td.num{font-variant-numeric:tabular-nums}
 @media(max-width:1280px){.users-table th,.users-table td{padding:.45rem .35rem;font-size:.82rem}
 .users-table th:nth-child(1),.users-table td:nth-child(1){min-width:12rem;padding-right:.7rem}
 .users-table th:nth-child(2),.users-table td:nth-child(2){min-width:5rem;padding-left:.45rem}
-.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:1rem}
-.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:1.3rem}
+.users-table th:nth-child(3),.users-table td:nth-child(3){padding-left:1rem}
+.users-table th:nth-child(4),.users-table td:nth-child(4),
+.users-table th:nth-child(5),.users-table td:nth-child(5){padding-left:.6rem}
+.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:.6rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:.8rem}
 .users-table th:nth-child(8),.users-table td:nth-child(8){padding-right:1.4rem}
 .users-table th:nth-child(9),.users-table td:nth-child(9){padding-left:.7rem}}
 @media(max-width:1100px){.users-table th,.users-table td{padding:.4rem .25rem;font-size:.78rem}.users-table td:nth-child(9) button{padding:.25rem .35rem;font-size:.75rem}
 .users-table th:nth-child(1),.users-table td:nth-child(1){min-width:10.5rem;padding-right:.5rem}
 .users-table th:nth-child(2),.users-table td:nth-child(2){min-width:4.8rem;padding-left:.35rem}
 .users-table .user-links{gap:.35rem}
-.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:.7rem}
-.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:.9rem}
+.users-table th:nth-child(3),.users-table td:nth-child(3){padding-left:.7rem}
+.users-table th:nth-child(4),.users-table td:nth-child(4),
+.users-table th:nth-child(5),.users-table td:nth-child(5){padding-left:.4rem}
+.users-table th:nth-child(6),.users-table td:nth-child(6){padding-right:.45rem}
+.users-table th:nth-child(7),.users-table td:nth-child(7){padding-right:.55rem}
 .users-table th:nth-child(8),.users-table td:nth-child(8){min-width:5.5rem;padding-right:1rem}
 .users-table th:nth-child(9),.users-table td:nth-child(9){padding-left:.5rem}}
 tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
@@ -167,7 +178,9 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   .mobile-cards tbody td{display:block;min-width:0;padding:.25rem 0;border:0;
                           overflow-wrap:anywhere;text-align:left}
   .users-table tbody td:nth-child(1),.users-table tbody td:nth-child(2),
-  .users-table tbody td:nth-child(6),.users-table tbody td:nth-child(7),
+  .users-table tbody td:nth-child(3),.users-table tbody td:nth-child(4),
+  .users-table tbody td:nth-child(5),.users-table tbody td:nth-child(6),
+  .users-table tbody td:nth-child(7),
   .users-table tbody td:nth-child(8),.users-table tbody td:nth-child(9){min-width:0;padding-left:0;padding-right:0}
   .mobile-cards tbody td[data-label]::before{content:attr(data-label);display:block;
                                               color:var(--dim);font-size:.72rem;margin-bottom:.1rem}
