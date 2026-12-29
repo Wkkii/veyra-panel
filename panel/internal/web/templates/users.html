@@ -243,7 +243,7 @@ function syncResetTime(f) {
   {{else}}
   <table class="mobile-cards users-table">
     <thead><tr>
-      <th>名称</th><th style="padding-left:0">状态</th><th>可用协议</th><th class="num">IP</th><th>到期</th>
+      <th>名称</th><th>状态</th><th>可用协议</th><th class="num">IP</th><th>到期</th>
       <th class="num">已用</th><th class="num">今日</th><th class="num">上限</th><th></th>
     </tr></thead>
     <tbody>
@@ -261,7 +261,7 @@ function syncResetTime(f) {
                     hx-target="closest tr" hx-swap="outerHTML">二维码 / 话术</button>
           </div>
         </td>
-        <td data-label="状态" style="padding-left:0"><span class="status-cell">
+        <td data-label="状态"><span class="status-cell">
           {{if .Active $.Now}}<span class="pill ok">正常</span>
           {{else if not .Enabled}}<span class="pill off">已停用</span>
           {{else}}<span class="pill bad">已失效</span>{{end}}
