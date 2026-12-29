@@ -87,7 +87,7 @@
             <div style="display:flex;align-items:center;gap:.4rem;margin-top:3px"><span style="width:2.2rem">内存</span>
               <span style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><span data-bar="mem" style="display:block;height:100%;width:{{mempct .Health.MemUsed .Health.MemTotal}};background:var(--ok)"></span></span>
               <span data-label-mem>{{mempct .Health.MemUsed .Health.MemTotal}}{{if gt .Health.MemTotal 0}} · {{bytes .Health.MemUsed}}/{{bytes .Health.MemTotal}}{{end}}</span></div>
-            <div data-label-uptime style="font-size:.72rem;margin-top:3px">已运行 {{uptime .Health.Uptime}}</div>
+            <div data-label-uptime style="font-size:.72rem;margin-top:3px;font-weight:700;color:var(--fg)">已运行 {{uptime .Health.Uptime}} · {{.Remaining}}</div>
             {{else}}—{{end}}</td>
           <td class="num dim" data-label="入站">{{.Inbounds}}</td>
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>

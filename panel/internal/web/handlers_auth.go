@@ -255,6 +255,7 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 			Connected: s.nodes.Connected(n.ID),
 			Inbounds:  countInbounds(inbounds, n.ID),
 			Health:    s.nodes.NodeHealth(n.ID),
+			Remaining: remainingText(n),
 		})
 	}
 	// Busiest first: the interesting node is the one at the top, and
@@ -280,6 +281,17 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		"LedgerTotal": ledgerTotal,
 		"NodeTotals":  totals,
 	})
+}
+
+func remainingText(n *store.Node) string {
+	if n.StatsQuotaBytes <= 0 {
+		return "剩余流量 不限"
+	}
+	rem := n.StatsQuotaBytes - (n.StatsUp + n.StatsDown)
+	if rem < 0 {
+		rem = 0
+	}
+	return "剩余流量 " + humanBytes(rem)
 }
 
 // getDashboardNodes is the dashboard's polling endpoint: just the live
@@ -324,7 +336,7 @@ func (s *Server) getDashboardNodes(w http.ResponseWriter, r *http.Request) {
 				rw.MemLabel = fmt.Sprintf("%s · %s/%s", mem, humanBytes(h.MemUsed), humanBytes(h.MemTotal))
 			}
 			rw.Health = fmt.Sprintf("CPU %s · 内存 %s", humanCPU(h.CPU), mem)
-			rw.Uptime = "已运行 " + humanUptime(h.Uptime)
+			rw.Uptime = "已运行 " + humanUptime(h.Uptime) + " · " + remainingText(n)
 		}
 		out = append(out, rw)
 	}
@@ -347,6 +359,7 @@ type nodeTrafficRow struct {
 	Connected bool
 	Inbounds  int
 	Health    service.NodeHealth
+	Remaining string
 }
 
 func countInbounds(inbounds []*store.Inbound, nodeID int64) int {

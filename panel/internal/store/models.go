@@ -116,6 +116,7 @@ type Node struct {
 	StatsUp          int64
 	StatsDown        int64
 	StatsLastResetAt *time.Time
+	StatsQuotaBytes  int64 // monthly quota bytes; 0 = unlimited
 	ID               int64
 	Name             string
 
@@ -143,6 +144,13 @@ type Node struct {
 	LastSeenAt *time.Time
 	Version    string
 	CreatedAt  time.Time
+}
+
+func (n *Node) StatsQuotaGiB() string {
+	if n.StatsQuotaBytes <= 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(float64(n.StatsQuotaBytes)/(1<<30), 'f', -1, 64)
 }
 
 func (n *Node) RateText() string { return strconv.FormatFloat(float64(n.RateMilli)/1000, 'f', -1, 64) }

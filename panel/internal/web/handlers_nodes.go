@@ -107,14 +107,32 @@ func (s *Server) createNode(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	quota, err := nodeStatsQuotaFromForm(r)
+	if err != nil {
+		s.errorBanner(w, http.StatusBadRequest, err.Error())
+		return
+	}
 	node.StatsResetDay, node.StatsResetHour, node.StatsResetMinute = day, hour, minute
-	if day > 0 {
+	node.StatsQuotaBytes = quota
+	if day > 0 || quota > 0 {
 		if err := s.svc.UpdateNode(node); err != nil {
 			s.fail(w, r, err)
 			return
 		}
 	}
 	s.renderNodes(w, r, http.StatusCreated, token)
+}
+
+func nodeStatsQuotaFromForm(r *http.Request) (int64, error) {
+	v := strings.TrimSpace(r.FormValue("stats_quota_gib"))
+	if v == "" {
+		return 0, nil
+	}
+	gib, err := strconv.ParseFloat(v, 64)
+	if err != nil || gib < 0 {
+		return 0, fmt.Errorf("月流量配额需为非负数（GiB，0 为不限）")
+	}
+	return int64(gib * (1 << 30)), nil
 }
 
 func nodeStatsDayFromForm(r *http.Request) int {
@@ -187,6 +205,14 @@ func (s *Server) updateNode(w http.ResponseWriter, r *http.Request) {
 	n.Country = strings.TrimSpace(r.FormValue("country"))
 	if r.Form.Has("outbound_ip") {
 		n.OutboundIP = r.FormValue("outbound_ip")
+	}
+	if r.Form.Has("stats_quota_gib") {
+		quota, err := nodeStatsQuotaFromForm(r)
+		if err != nil {
+			s.errorBanner(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		n.StatsQuotaBytes = quota
 	}
 	n.StatsResetDay = nodeStatsDayFromForm(r)
 	n.StatsResetHour, n.StatsResetMinute, err = nodeStatsTimeFromForm(r)
