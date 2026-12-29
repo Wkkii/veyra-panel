@@ -59,6 +59,17 @@ td.num{font-variant-numeric:tabular-nums}
 .node-traffic th:nth-child(n+4),.node-traffic td:nth-child(n+4){white-space:nowrap}
 @media(max-width:1280px){.node-traffic th,.node-traffic td{padding:.45rem .35rem;font-size:.82rem}.node-traffic td:nth-child(8){padding-left:1rem!important}}
 @media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .25rem;font-size:.78rem}}
+.users-table{table-layout:auto;width:100%}
+.users-table th,.users-table td{min-width:0}
+.users-table th:nth-child(1),.users-table td:nth-child(1){width:20%}
+.users-table th:nth-child(2),.users-table td:nth-child(2){width:7%;padding-left:0}
+.users-table th:nth-child(6),.users-table td:nth-child(6),
+.users-table th:nth-child(7),.users-table td:nth-child(7),
+.users-table th:nth-child(8),.users-table td:nth-child(8){width:8%;white-space:nowrap}
+.users-table th:nth-child(9),.users-table td:nth-child(9){width:24%}
+.users-table td:nth-child(9) button{padding:.3rem .45rem}
+@media(max-width:1280px){.users-table th,.users-table td{padding:.45rem .35rem;font-size:.82rem}.users-table td:nth-child(2){padding-left:0}}
+@media(max-width:1100px){.users-table th,.users-table td{padding:.4rem .25rem;font-size:.78rem}.users-table td:nth-child(9) button{padding:.25rem .35rem;font-size:.75rem}}
 tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
   border-top:1px solid var(--line);border-bottom:none}
 form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
