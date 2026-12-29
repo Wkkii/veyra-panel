@@ -19,7 +19,7 @@
 
 {{define "login"}}
 {{template "head" .}}
-<main class="center">
+<main class="center login">
   <h1>Vackey&#39;s Panel</h1>
   <div class="card">
     <form hx-post="{{panelPath "/login"}}" hx-target="#err">
@@ -33,7 +33,7 @@
     </form>
   </div>
 </main>
-{{template "foot" .}}
+{{template "foot-login" .}}
 {{end}}
 
 {{define "dashboard"}}
