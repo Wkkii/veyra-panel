@@ -43,6 +43,35 @@ func (s *Service) TrafficHistory(days int) ([]DailyTotal, error) {
 	return out, nil
 }
 
+// MonthTrafficHistory returns every day of the current calendar month
+// (panel time zone), oldest first, empty and future days filled in. A
+// calendar month rather than a rolling window: the chart's bars then sit
+// at a fixed density and line up with the month people bill and renew by.
+func (s *Service) MonthTrafficHistory() ([]DailyTotal, error) {
+	now := time.Now().In(time.Local)
+	y, m, _ := now.Date()
+	daysInMonth := time.Date(y, m+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	// One extra day of lookback covers the store query's UTC day boundary
+	// sitting behind the local date early in the morning.
+	rows, err := s.st.TotalTrafficByDay(daysInMonth + 1)
+	if err != nil {
+		return nil, err
+	}
+	byDay := make(map[int64]DailyTotal, len(rows))
+	for _, r := range rows {
+		byDay[r.Day] = DailyTotal{Bytes: r.Up + r.Down, Up: r.Up, Down: r.Down}
+	}
+	first := DayOrdinal(time.Date(y, m, 1, 0, 0, 0, 0, time.Local))
+	out := make([]DailyTotal, 0, daysInMonth)
+	for i := 0; i < daysInMonth; i++ {
+		d := first + int64(i)
+		dt := byDay[d]
+		dt.Day = time.Unix(d*86400, 0).UTC()
+		out = append(out, dt)
+	}
+	return out, nil
+}
+
 // UserTrafficHistory is the same for one user.
 // NodeTraffic is what each node has carried: all time, and over the last days.
 func (s *Service) NodeTraffic(days int) (map[int64]store.NodeUsage, error) {

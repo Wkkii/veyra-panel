@@ -92,3 +92,21 @@ func TestChartLabelsToday(t *testing.T) {
 		t.Errorf("hover up/down missing: %s", svg)
 	}
 }
+
+// A calendar month (31 bars) labels by day of month with compact values,
+// so neighbouring labels do not collide.
+func TestMonthChartDenseLabels(t *testing.T) {
+	vals := make([]int64, 31)
+	vals[27] = 8<<30 + 800<<20
+	vals[28] = 7 << 30
+	svg := string(trafficChart(days(vals...)))
+	if got := strings.Count(svg, "<rect "); got != 31 {
+		t.Errorf("drew %d bars, want 31", got)
+	}
+	if !strings.Contains(svg, ">30<") || !strings.Contains(svg, ">1<") {
+		t.Errorf("day-of-month labels missing")
+	}
+	if strings.Contains(svg, "GiB</text>") && strings.Count(svg, "GiB</text>") > 2 {
+		t.Errorf("dense value labels should be compact: %s", svg)
+	}
+}

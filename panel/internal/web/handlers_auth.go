@@ -210,7 +210,7 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 			active++
 		}
 	}
-	history, err := s.svc.TrafficHistory(14)
+	history, err := s.svc.MonthTrafficHistory()
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -261,6 +261,10 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 	// Busiest first: the interesting node is the one at the top, and
 	// with more than a handful of them alphabetical order buries it.
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Period > rows[j].Period })
+	chartTitle := "本月流量"
+	if len(history) > 0 {
+		chartTitle = fmt.Sprintf("%d年%d月流量", history[0].Day.Year(), int(history[0].Day.Month()))
+	}
 	s.page(w, r, "dashboard", map[string]any{
 		"Users":       len(users),
 		"ActiveUsers": active,
@@ -272,7 +276,7 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		"Traffic":     totalTraffic,
 		"Chart":       trafficChart(history),
 		"NodeTraffic": rows,
-		"Days":        dashboardDays,
+		"ChartTitle":  chartTitle,
 		// The per-node ledger and the per-user totals are counted
 		// separately — deleting a node drops its rows, deleting a
 		// user drops theirs — so they drift apart. Showing both and
@@ -345,8 +349,7 @@ func (s *Server) getDashboardNodes(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(out)
 }
 
-// dashboardDays is the window for the "recent" column, matching the
-// chart above it so the two are read together.
+// dashboardDays is the window for the per-node "recent" figure.
 const dashboardDays = 14
 
 type nodeTrafficRow struct {
