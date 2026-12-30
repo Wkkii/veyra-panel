@@ -14,7 +14,7 @@
     </form>
   </div>
 </main>
-{{template "foot" .}}
+{{template "foot-login" .}}
 {{end}}
 
 {{define "login"}}
@@ -52,9 +52,9 @@
     <div class="stat"><div class="n">{{bytes .Traffic}}</div><div class="k">累计流量</div></div>
   </div>
 
-  <div class="card" style="margin-top:1rem">
+  <div class="card">
     <div class="k" style="margin-bottom:.5rem">近 {{.Days}} 天流量</div>
-    <div style="color:var(--accent)">{{.Chart}}</div>
+    <div class="chart-wrap" style="color:var(--accent)">{{.Chart}}</div>
   </div>
 
   {{/* A single total says how much and nothing else — not which node is
@@ -66,7 +66,7 @@
     {{else}}
     <table class="mobile-cards node-traffic" data-poll-url="{{panelPath "/api/dashboard/nodes"}}">
       <thead><tr>
-        <th>节点</th><th style="padding-left:0">状态</th><th style="text-align:center">健康</th><th class="num">入站</th>
+        <th>节点</th><th style="padding-left:0">状态</th><th>健康</th><th class="num">入站</th>
         <th class="num">周期上行</th><th class="num">周期下行</th><th class="num">本周期</th>
         <th>下次重置</th><th style="text-align:center">累计</th><th style="text-align:center">占比</th>
       </tr></thead>
@@ -79,7 +79,7 @@
           <td data-label="状态" style="padding-left:0">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
               {{else if .Connected}}<span class="pill ok">在线</span>
               {{else}}<span class="pill bad">离线</span>{{end}}</td>
-          <td class="dim health-cell" data-label="健康" data-node-health="{{.Node.ID}}" style="text-align:left;font-size:.75rem;white-space:nowrap;font-variant-numeric:tabular-nums;min-width:0">
+          <td class="dim health-cell" data-label="健康" data-node-health="{{.Node.ID}}" style="text-align:left;font-size:.75rem;font-variant-numeric:tabular-nums;min-width:0">
             {{if .Health.Known}}
             <div style="display:flex;align-items:center;gap:.4rem"><span style="width:2.2rem">CPU</span>
               <span style="flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden"><span data-bar="cpu" style="display:block;height:100%;width:{{printf "%.1f" .Health.CPU}}%;background:{{if gt .Health.CPU 85.0}}var(--bad){{else if gt .Health.CPU 70.0}}var(--warn){{else}}var(--accent){{end}}"></span></span>
@@ -101,13 +101,13 @@
       </tbody>
       <tfoot><tr class="totals-row">
         <td colspan="3">合计</td>
-        <td class="num dim">{{.NodeTotals.Inbounds}}</td>
-        <td class="num dim">{{bytes .NodeTotals.Up}}</td>
-        <td class="num dim">{{bytes .NodeTotals.Down}}</td>
-        <td class="num">{{bytes .NodeTotals.Period}}</td>
+        <td class="num dim" data-label="入站">{{.NodeTotals.Inbounds}}</td>
+        <td class="num dim" data-label="周期上行">{{bytes .NodeTotals.Up}}</td>
+        <td class="num dim" data-label="周期下行">{{bytes .NodeTotals.Down}}</td>
+        <td class="num" data-label="本周期">{{bytes .NodeTotals.Period}}</td>
         <td></td>
-        <td style="text-align:center;font-variant-numeric:tabular-nums">{{bytes .LedgerTotal}}</td>
-        <td class="dim" style="text-align:center;font-variant-numeric:tabular-nums">100%</td>
+        <td data-label="累计" style="text-align:center;font-variant-numeric:tabular-nums">{{bytes .LedgerTotal}}</td>
+        <td class="dim" data-label="占比" style="text-align:center;font-variant-numeric:tabular-nums">100%</td>
       </tr></tfoot>
     </table>
     <p class="dim" style="margin:.8rem 0 0;font-size:.8rem">
@@ -143,8 +143,7 @@
             if (lc) lc.textContent = n.cpu_label;
             if (lm) lm.textContent = n.mem_label;
             if (lu) lu.textContent = n.uptime;
-          }          if (c) c.innerHTML = n.connected
-            ? '↑ ' + n.rate_up + '<div>↓ ' + n.rate_down + '</div>' : '—';
+          }
         });
       })
       .catch(function(){});

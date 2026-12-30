@@ -9,7 +9,7 @@
              maxlength="64"></label>
       <label>客户端连接地址<input name="address" required placeholder="jp.example.com"
              style="min-width:14rem"></label>
-      <label>国家<input name="country" maxlength="2" placeholder="JP" style="min-width:5rem"></label>
+      <label>国家<input name="country" maxlength="2" placeholder="JP" style="width:5rem;min-width:0"></label>
       <label>流量倍率<input name="traffic_rate" type="number" min="0" max="100" step="0.001" value="1" required style="width:7rem"></label>
       <label>节点统计重置
         <select name="stats_reset_day" style="min-width:7.5rem">{{template "node-reset-day-options" 0}}</select></label>
@@ -82,7 +82,7 @@
               <label>客户端连接地址<input name="address" required value="{{.Address}}"
                      style="min-width:16rem"></label>
               <label>国家<input name="country" maxlength="2" value="{{.Country}}"
-                     style="min-width:5rem"></label>
+                     style="width:5rem;min-width:0"></label>
               {{$out := .OutboundIP}}
               <label>出站 IP 优先
                 <select name="outbound_ip" style="min-width:9rem">

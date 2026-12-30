@@ -201,7 +201,7 @@ function syncResetTime(f) {
              style="background:#fff;border-radius:6px;padding:6px;display:block">
         <div class="dim" style="font-size:.75rem;margin-top:.3rem">客户端扫码导入</div>
       </div>
-      <div style="flex:1;min-width:16rem">
+      <div style="flex:1;min-width:min(16rem,100%)">
         <label>发给用户的话术（可以先改再复制；要所有用户一起改，去 <a href="{{panelPath "/settings"}}#share-template">设置 → 发给用户的话术</a>）
           <textarea id="share-{{.User.ID}}" rows="10"
             style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.Message}}</textarea></label>
@@ -301,7 +301,7 @@ function syncResetTime(f) {
             <div class="dim" style="font-size:.7rem">{{.}} 重置</div>
           {{end}}
         </td>
-        <td class="mobile-actions" style="text-align:right;white-space:nowrap">
+        <td class="mobile-actions">
           <button class="ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/edit"
                   hx-target="closest tr" hx-swap="outerHTML">编辑</button>
           <button class="ghost" hx-get="{{panelPath "/users/"}}{{.ID}}/renew"

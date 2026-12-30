@@ -91,7 +91,7 @@
         <strong>关掉以后</strong>：默认直连的（苹果、微软）照样直连；其他的交给后面能匹配的分组（比如关掉 AI，Gemini 会走「谷歌」），都匹配不到就走「漏网之鱼」，「漏网之鱼」也关了就走「节点选择」。
         客户要<strong>更新订阅</strong>才会变。Shadowrocket 等用分享链接的客户端不受影响。
       </p>
-      <table style="width:100%">
+      <table class="groups-table">
         <thead><tr><th style="text-align:left">显示</th><th style="text-align:left">分组</th><th style="text-align:left">自定义名字</th><th style="text-align:left">默认</th></tr></thead>
         <tbody>
         {{range .SubGroups}}
@@ -133,7 +133,7 @@
       <button class="ghost" formnovalidate style="margin-top:.6rem" hx-post="{{panelPath "/settings/webhook/test"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">发送测试</button>
       {{if .ExitProbes}}
       <p class="dim" style="margin:.9rem 0 .3rem;font-size:.85rem"><strong>解锁出口探测</strong>（每 5 分钟从面板经 SOCKS5/HTTP 出口访问一次探测页，连续 3 次失败才报异常）：</p>
-      <table style="width:100%">
+      <table class="probe-table">
         <tbody>
         {{range .ExitProbes}}<tr><td>{{.Name}} <span class="dim" style="font-size:.8rem">{{.Kind}}</span></td><td class="dim" style="font-size:.85rem">{{.Status}}</td></tr>{{end}}
         </tbody>
