@@ -80,7 +80,7 @@
         客户要<strong>更新订阅</strong>才能看到新公告。已到期、停用或流量用完的客户，会先看到停用原因，再看到公告。
       </p>
       <textarea name="announcement" rows="4" placeholder="📢 官网：example.com&#10;续费请联系微信：xxx"
-        style="width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:inherit;resize:vertical">{{.Announcement}}</textarea>
+        style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:inherit;resize:vertical">{{.Announcement}}</textarea>
       <button style="margin-top:.6rem">保存公告</button>
     </form>
     <form class="card" id="sub-groups" hx-post="{{panelPath "/settings/sub-groups"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
@@ -116,7 +116,7 @@
         最多 {{.ShareTemplateRunes}} 个字，<strong>留空保存就恢复默认</strong>。
       </p>
       <textarea name="share_template" rows="10"
-        style="width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.ShareTemplate}}</textarea>
+        style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:.5rem;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;resize:vertical">{{.ShareTemplate}}</textarea>
       <button style="margin-top:.6rem">保存话术</button>
     </form>
     <form class="card" hx-post="{{panelPath "/settings/webhook"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">

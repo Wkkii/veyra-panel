@@ -222,12 +222,12 @@ document.body.addEventListener('htmx:afterSwap', initExitForms);
     </div>
     <label style="margin-top:.6rem">自定义域名（每行一个，后缀匹配）
       <textarea name="domains-{{.ID}}" rows="3"
-                style="width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);
+                style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
                        border-radius:6px;padding:.5rem;font:13px ui-monospace,Menlo,monospace"
                 placeholder="perplexity.ai">{{.Domains}}</textarea></label>
     <label style="margin-top:.6rem">只对这些用户生效（用户名，逗号分隔；留空 = 所有用户，用户专属规则优先）
       <input name="users-{{.ID}}" value="{{.Users}}" placeholder="JackHu"
-             style="width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--line);
+             style="width:100%;background:#0c0e12;color:var(--fg);border:1px solid var(--line);
                     border-radius:6px;padding:.5rem"></label>
   </div>
   {{end}}

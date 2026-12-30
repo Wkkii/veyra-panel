@@ -24,20 +24,20 @@ document.addEventListener('htmx:configRequest', function (e) {
 });
 </script>
 <style>
-:root{--bg:#0F172A;--panel:#1E3A5F;--line:#2F5D8A;--fg:#EAF2FA;--dim:#A7C4E0;
-      --accent:#5B8DBE;--accent-deep:#2F5D8A;--ok:#3ecf8e;--warn:#f0a020;--bad:#e5484d}
+:root{--bg:#0f1115;--panel:#171a21;--line:#252a34;--fg:#dfe3ea;--dim:#8b94a5;
+      --accent:#4a9eff;--ok:#3ecf8e;--warn:#f0a020;--bad:#e5484d}
 *{box-sizing:border-box}
 /* Sticky footer: body is a full-viewport flex column and the footer
    takes margin-top:auto, so it sits at the bottom of the screen on
    short pages and after the content on long ones (never an overlay). */
-body{margin:0;background:linear-gradient(160deg,#0F172A 0%,#1E3A5F 55%,#0F172A 100%) fixed,var(--bg);color:var(--fg);
+body{margin:0;background:var(--bg);color:var(--fg);
      font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
      min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
 footer{margin-top:auto}
 a{color:var(--accent);text-decoration:none}
 header{display:flex;align-items:center;gap:1.5rem;padding:0 1.5rem;height:52px;
-       background:linear-gradient(90deg,#0F172A,#1E3A5F 60%,#2F5D8A);border-bottom:1px solid var(--line)}
-header .brand{font-weight:700;letter-spacing:.5px;background:linear-gradient(90deg,#A7C4E0,#EAF2FA);-webkit-background-clip:text;background-clip:text;color:transparent}
+       background:var(--panel);border-bottom:1px solid var(--line)}
+header .brand{font-weight:700;letter-spacing:.5px}
 header nav{display:flex;gap:1.25rem;flex:1}
 header nav a{color:var(--dim);padding:2px 0;border-bottom:2px solid transparent}
 header nav a.on{color:var(--fg);border-bottom-color:var(--accent)}
@@ -46,7 +46,7 @@ h1{font-size:1.1rem;margin:0 0 1rem}
 h2{font-size:1rem;margin:0 0 .5rem}
 .k{color:var(--dim);font-size:.8rem}
 #err{width:min(97vw,1760px);margin:0 auto;padding:0 1rem}
-.card{background:linear-gradient(165deg,#1E3A5F,#16283F 70%);border:1px solid var(--line);border-radius:8px;
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;
       padding:1rem;margin-bottom:1.25rem}
 table{width:100%;border-collapse:collapse}
 th{white-space:nowrap}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);
@@ -104,8 +104,8 @@ td.num{font-variant-numeric:tabular-nums}
 /* Used/today are right-aligned; extra right padding on used and a wider
    today column keep a clear gap between the two values. */
 .users-table th:nth-child(6),.users-table td:nth-child(6){width:9%;white-space:nowrap;padding-right:.55rem}
-.users-table th:nth-child(6){color:#7fa3c4}
-.users-table td:nth-child(6){color:#A7C4E0}
+.users-table th:nth-child(6){color:#6e7686}
+.users-table td:nth-child(6){color:#a7aebc}
 /* Font colour only (no tint): cumulative stays gray, today's values are
    bright amber; both headers keep the normal dim header colour. */
 .users-table th:nth-child(7),.users-table td:nth-child(7){width:10.5%;white-space:nowrap;padding-right:.25rem}
@@ -165,7 +165,7 @@ td.num{font-variant-numeric:tabular-nums}
 .groups-table th:nth-child(2),.groups-table td:nth-child(2){width:34%}
 .groups-table th:nth-child(3),.groups-table td:nth-child(3){width:16rem}
 .probe-table td:first-child{width:35%}
-tfoot tr.totals-row td{background:linear-gradient(90deg,#2F5D8A,#1E3A5F);font-weight:700;color:var(--fg);
+tfoot tr.totals-row td{background:#232b3a;font-weight:700;color:var(--fg);
   border-top:1px solid var(--line);border-bottom:none}
 form.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
 label{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:var(--dim);min-width:0}
@@ -176,14 +176,14 @@ form.card>button+button{margin-left:.5rem}
    here overrides it — the label rule above did, so on wide screens every field
    the protocol switch hid stayed visible. Make hidden mean hidden. */
 [hidden]{display:none!important}
-input,select{background:var(--bg);color:var(--fg);border:1px solid var(--line);
+input,select{background:#0c0e12;color:var(--fg);border:1px solid var(--line);
              border-radius:6px;padding:.45rem .55rem;font:inherit;min-width:9rem}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
 input[type=checkbox],input[type=radio]{min-width:0;width:1rem;height:1rem;padding:0;flex:none;accent-color:var(--accent)}
 input[type=number]{min-width:0}
 select{max-width:min(20rem,100%)}
 textarea{max-width:100%;resize:vertical}
-button{background:linear-gradient(135deg,#2F5D8A,#5B8DBE);color:#EAF2FA;border:0;border-radius:6px;
+button{background:var(--accent);color:#08131f;border:0;border-radius:6px;
        padding:.5rem .9rem;font:inherit;font-weight:600;cursor:pointer}
 button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);
              font-weight:400;padding:.3rem .55rem}
@@ -196,7 +196,7 @@ button.danger:hover{color:var(--bad);border-color:var(--bad)}
 .pill.ok{background:rgba(62,207,142,.15);color:var(--ok)}
 .pill.off{background:rgba(139,148,165,.15);color:var(--dim)}
 .pill.bad{background:rgba(229,72,77,.15);color:var(--bad)}
-.pill.live{background:rgba(91,141,190,.25);color:#A7C4E0}
+.pill.live{background:rgba(96,165,250,.18);color:#60a5fa}
 .pill.warn-pill{background:rgba(240,160,32,.15);color:var(--warn)}
 .dim{color:var(--dim)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:1rem}
