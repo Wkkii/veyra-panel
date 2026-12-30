@@ -62,30 +62,28 @@ td.num{font-variant-numeric:tabular-nums}
 /* Fixed layout + explicit widths for every column: with auto layout the
    widened 1760px container dumped all spare width into the first
    right-aligned number column, leaving a big empty gap right of 入站.
-   Widths rebalanced 2026-12-30 audit: the right-aligned 入站/周期上行/
-   周期下行 columns were far wider than their values, so the visible gaps
-   健康→入站→周期上行 dwarfed 状态→健康; narrowing them (and 状态) and
-   giving the room to 节点/健康/本周期/累计 evens the gaps out. */
+   Audit rebalanced these widths 2026-12-30, but Duo preferred the
+   tighter pre-audit spacing, so they were restored the same day. */
 .node-traffic{table-layout:fixed;width:100%}
 .node-traffic th{font-size:.8rem}
 .node-traffic th,.node-traffic td{min-width:0;padding:.5rem .45rem}
-.node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:13%;overflow-wrap:anywhere}
-.node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:5%;padding-left:0}
-.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:17%}
-.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:3.5%;padding-right:.45rem}
-.node-traffic th:nth-child(5),.node-traffic td:nth-child(5){width:8%}
-.node-traffic th:nth-child(6),.node-traffic td:nth-child(6){width:8%}
-.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){width:12%;padding-right:1.4rem}
+.node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:10.5%;overflow-wrap:anywhere}
+.node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:6%;padding-left:0}
+.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:16%}
+.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:5%;padding-right:.45rem}
+.node-traffic th:nth-child(5),.node-traffic td:nth-child(5){width:10%}
+.node-traffic th:nth-child(6),.node-traffic td:nth-child(6){width:10%}
+.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){width:11%;padding-right:1.4rem}
 .node-traffic th:nth-child(8),.node-traffic td:nth-child(8){width:16%;padding-left:6.4rem}
-.node-traffic th:nth-child(9),.node-traffic td:nth-child(9){width:9%;padding-right:2.4rem}
-.node-traffic th:nth-child(10),.node-traffic td:nth-child(10){width:8.5%}
+.node-traffic th:nth-child(9),.node-traffic td:nth-child(9){width:8%;padding-right:2.4rem}
+.node-traffic th:nth-child(10),.node-traffic td:nth-child(10){width:7.5%}
 .node-traffic th:nth-child(n+4),.node-traffic td:nth-child(n+4){white-space:nowrap}
 /* Totals row starts with colspan=3, so nth-child shifts: without this reset
    the reset-column padding-left lands on the 100% cell and overflows. */
 .node-traffic tfoot td:nth-child(5){padding-right:1.4rem}
 .node-traffic tfoot td:nth-child(7){padding-right:2.4rem}
 .node-traffic tfoot td:nth-child(8){padding-left:.45rem;padding-right:.45rem}
-@media(max-width:1280px){.node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:12%}.node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:6%}.node-traffic .pill{padding:.1rem .35rem}.node-traffic th,.node-traffic td{padding:.45rem .3rem}.node-traffic td{font-size:.82rem}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:.9rem}.node-traffic tfoot td:nth-child(5){padding-right:.9rem}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:3.9rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:1.2rem}}
+@media(max-width:1280px){.node-traffic .pill{padding:.1rem .35rem}.node-traffic th,.node-traffic td{padding:.45rem .3rem}.node-traffic td{font-size:.82rem}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:.9rem}.node-traffic tfoot td:nth-child(5){padding-right:.9rem}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:3.9rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:1.2rem}}
 @media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .22rem}.node-traffic td{font-size:.78rem}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:.6rem}.node-traffic tfoot td:nth-child(5){padding-right:.6rem}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:2.8rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:.6rem}}
 @media(max-width:1400px){.health-cell{font-size:.7rem!important;white-space:normal!important}.health-cell>div>span:first-child{width:1.9rem!important}}
 .users-table{table-layout:auto;width:100%}
