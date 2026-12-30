@@ -39,9 +39,9 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 	plotW := width - left - right
 	plotH := height - top - bottom
 	slot := plotW / len(days)
-	barW := slot * 55 / 100
-	if barW > 44 {
-		barW = 44
+	barW := slot * 34 / 100
+	if barW > 24 {
+		barW = 24
 	}
 	if barW < 6 {
 		barW = 6
@@ -50,7 +50,10 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 	today := time.Now().UTC().Format("2006-01-02")
 
 	var b strings.Builder
-	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="每日流量" style="display:block;height:auto">`,
+	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="每日流量" style="display:block;height:auto">`+
+		`<defs><linearGradient id="aurora" x1="0" y1="0" x2="0" y2="1">`+
+		`<stop offset="0%%" stop-color="#8B5CF6"/><stop offset="100%%" stop-color="#06B6D4"/>`+
+		`</linearGradient></defs>`,
 		width, height)
 
 	// Gridlines at peak and half peak, labelled on the left.
@@ -88,13 +91,13 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 			d.Day.Format("01-02"), humanBytes(d.Bytes), humanBytes(d.Up), humanBytes(d.Down))
 		if h > 0 {
 			fmt.Fprintf(&b,
-				`<rect x="%d" y="%d" width="%d" height="%d" rx="3" fill="currentColor" opacity="%s"><title>%s</title></rect>`,
-				x, base-h, barW, h, opacity, title)
+				`<rect x="%d" y="%d" width="%d" height="%d" rx="%d" fill="url(#aurora)" opacity="%s"><title>%s</title></rect>`,
+				x, base-h, barW, h, min(7, h/2), opacity, title)
 		} else {
 			// Empty day: a short tick on the baseline so zero is visible,
 			// not a missing bar.
 			fmt.Fprintf(&b,
-				`<rect x="%d" y="%d" width="%d" height="3" rx="1" fill="currentColor" opacity="0.25"><title>%s</title></rect>`,
+				`<rect x="%d" y="%d" width="%d" height="3" rx="1" fill="url(#aurora)" opacity="0.25"><title>%s</title></rect>`,
 				x, base-3, barW, title)
 		}
 		// Value above the bar (0 for empty days).
