@@ -74,7 +74,11 @@
         <tr>
           <td><a href="{{panelPath "/nodes/"}}{{.Node.ID}}/inbounds">{{.Node.Name}}</a>
               <span class="dim">{{.Node.Country}}</span>
-              <div class="dim" style="font-size:.75rem">{{.Node.Address}}</div></td>
+              <span class="mobile-only">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
+              {{else if .Connected}}<span class="pill ok">在线</span>
+              {{else}}<span class="pill bad">离线</span>{{end}}</span>
+              <span class="mobile-only dim" style="font-size:.78rem;font-weight:400">{{.Node.Address}}</span>
+              <div class="dim node-addr" style="font-size:.75rem">{{.Node.Address}}</div></td>
           <td data-label="状态" style="padding-left:0">{{if not .Node.Enabled}}<span class="pill off">已停用</span>
               {{else if .Connected}}<span class="pill ok">在线</span>
               {{else}}<span class="pill bad">离线</span>{{end}}</td>
@@ -91,7 +95,7 @@
           <td class="num dim" data-label="入站">{{.Inbounds}}</td>
           <td class="num dim" data-label="周期上行">{{bytes .Node.StatsUp}}</td>
           <td class="num dim" data-label="周期下行">{{bytes .Node.StatsDown}}</td>
-          <td class="num" data-label="本周期">{{bytes .Period}}</td>
+          <td class="num" data-label="本周期">{{bytes .Period}}<span class="mobile-only dim"> · {{pct .Total $.LedgerTotal}}</span></td>
           <td class="dim" data-label="下次重置" style="font-size:.75rem">{{if gt .Node.StatsResetDay 0}}{{nextresetat .Node.StatsResetDay .Node.StatsResetHour .Node.StatsResetMinute}}{{else}}不重置{{end}}</td>
           <td data-label="累计" style="text-align:center;font-variant-numeric:tabular-nums">{{bytes .Total}}</td>
           <td class="dim" data-label="占比" style="text-align:center;font-variant-numeric:tabular-nums">{{pct .Total $.LedgerTotal}}</td>
@@ -103,7 +107,7 @@
         <td class="num dim" data-label="入站">{{.NodeTotals.Inbounds}}</td>
         <td class="num dim" data-label="周期上行">{{bytes .NodeTotals.Up}}</td>
         <td class="num dim" data-label="周期下行">{{bytes .NodeTotals.Down}}</td>
-        <td class="num" data-label="本周期">{{bytes .NodeTotals.Period}}</td>
+        <td class="num" data-label="本周期">{{bytes .NodeTotals.Period}}<span class="mobile-only dim"> · 100%</span></td>
         <td></td>
         <td data-label="累计" style="text-align:center;font-variant-numeric:tabular-nums">{{bytes .LedgerTotal}}</td>
         <td class="dim" data-label="占比" style="text-align:center;font-variant-numeric:tabular-nums">100%</td>

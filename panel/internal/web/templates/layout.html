@@ -190,6 +190,7 @@ button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line
 button.ghost:hover{color:var(--fg);border-color:var(--dim)}
 button.danger:hover{color:var(--bad);border-color:var(--bad)}
 .pill{display:inline-block;padding:.1rem .5rem;border-radius:99px;font-size:.75rem;white-space:nowrap;line-height:1.5}
+.mobile-only{display:none}
 .status-cell{display:flex;align-items:center;gap:.3rem;flex-wrap:nowrap;white-space:nowrap}
 .user-links{display:flex;align-items:center;gap:.45rem;flex-wrap:nowrap;white-space:nowrap;font-size:.75rem;margin-top:.25rem}
 .user-links button{flex:none}
@@ -281,6 +282,16 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
      squeezed 节点/状态/健康 into narrow wrapping columns on phones. */
   .mobile-cards tbody td,.mobile-cards tfoot td{width:auto!important}
   .node-traffic tbody td{padding-left:0!important;padding-right:0!important}
+  /* Compact node cards: name + status pill + IP on one row, 占比 merged
+     into 本周期, tighter spacing. Desktop untouched. */
+  .mobile-only{display:inline}
+  .node-traffic tbody tr{gap:.15rem .8rem;padding:.55rem 0}
+  .node-traffic tbody td{padding-top:.15rem;padding-bottom:.15rem}
+  .node-traffic tbody td:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem;padding-bottom:.05rem}
+  .node-traffic tbody td:nth-child(2){display:none}
+  .node-traffic .node-addr{display:none}
+  .node-traffic tbody td:nth-child(10),.node-traffic tfoot td:nth-child(8){display:none}
+  .node-traffic tbody td[data-label]::before{margin-bottom:.02rem}
   .nodes-table tbody td:nth-child(2),.nodes-table tbody td:nth-child(3),
   .nodes-table tbody td:nth-child(4),.nodes-table tbody td:nth-child(5),
   .nodes-table tbody td:nth-child(6){min-width:0;padding-left:0;padding-right:0;white-space:normal}
