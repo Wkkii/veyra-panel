@@ -63,9 +63,9 @@ func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="每日流量" style="display:block;height:auto">`+
 		`<defs><linearGradient id="bar-%s" x1="0" y1="0" x2="0" y2="1">`+
-		`<stop offset="0%%" stop-color="#71717a"/><stop offset="100%%" stop-color="#27272a"/>`+
+		`<stop offset="0%%" stop-color="#e4e4e7"/><stop offset="100%%" stop-color="#a1a1aa" stop-opacity="0.18"/>`+
 		`</linearGradient><linearGradient id="peak-%s" x1="0" y1="0" x2="0" y2="1">`+
-		`<stop offset="0%%" stop-color="#fb7185"/><stop offset="100%%" stop-color="#f43f5e"/>`+
+		`<stop offset="0%%" stop-color="#fcd34d"/><stop offset="100%%" stop-color="#d97706" stop-opacity="0.22"/>`+
 		`</linearGradient></defs>`,
 		width, height, id, id)
 
@@ -112,14 +112,25 @@ func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 		if h > 0 {
 			extra := ""
 			if isPeak {
-				extra += ` style="filter:drop-shadow(0 0 6px rgba(244,63,94,.55))"`
+				extra += ` style="filter:drop-shadow(0 0 8px rgba(252,211,77,.45))"`
 			}
 			if isToday {
 				extra += ` stroke="#e4e4e7" stroke-width="1"`
 			}
+			// 2px top corners only (border-radius:2px 2px 0 0 in Duo's
+			// CSS): an SVG rect rx would round the baseline corners too,
+			// so draw the bar as a path.
+			r := 2
+			if h < r {
+				r = h
+			}
+			if barW/2 < r {
+				r = barW / 2
+			}
+			y := base - h
 			fmt.Fprintf(&b,
-				`<rect class="chart-bar" data-tip="%s" x="%d" y="%d" width="%d" height="%d" fill="%s" opacity="%s"%s><title>%s</title></rect>`,
-				title, x, base-h, barW, h, fill, opacity, extra, title)
+				`<path class="chart-bar" data-tip="%s" d="M%d %d L%d %d Q%d %d %d %d L%d %d Q%d %d %d %d L%d %d Z" fill="%s" opacity="%s"%s><title>%s</title></path>`,
+				title, x, base, x, y+r, x, y, x+r, y, x+barW-r, y, x+barW, y, x+barW, y+r, x+barW, base, fill, opacity, extra, title)
 		} else {
 			// Empty day: a short tick on the baseline so zero is visible,
 			// not a missing bar. Future days of the month are fainter
@@ -129,8 +140,8 @@ func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 				tickOpacity = "0.1"
 			}
 			fmt.Fprintf(&b,
-				`<rect x="%d" y="%d" width="%d" height="3" fill="%s" opacity="%s"><title>%s</title></rect>`,
-				x, base-3, barW, fill, tickOpacity, title)
+				`<rect x="%d" y="%d" width="%d" height="3" fill="#232730" opacity="%s"><title>%s</title></rect>`,
+				x, base-3, barW, tickOpacity, title)
 		}
 		weight := ""
 		if isToday {
@@ -145,9 +156,9 @@ func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 			if dense {
 				value = compactBytes(d.Bytes)
 			}
-			vfill, vop, vw := "currentColor", "0.85", weight
+			vfill, vop, vw := "#e4e4e7", "0.85", weight
 			if isPeak {
-				vfill, vop, vw = "#f43f5e", "1", ` font-weight="700"`
+				vfill, vop, vw = "#fcd34d", "1", ` font-weight="700"`
 			}
 			fmt.Fprintf(&b,
 				`<text x="%d" y="%d" font-size="11" fill="%s" opacity="%s" text-anchor="middle"%s>%s</text>`,
@@ -179,7 +190,7 @@ func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 }
 
 // trafficChartBlock is the dashboard chart card content: title, big total
-// with a cumulative pill, a 近7天/近14天/本月 toggle and a red peak pill,
+// with a cumulative pill, a 近7天/近14天/本月 toggle and an amber peak pill,
 // per Duo's design. All three views are server-rendered; the toggle only
 // shows/hides panels and swaps the total/peak text, so no extra request.
 func trafficChartBlock(title string, month, last14, last7 []service.DailyTotal) template.HTML {
