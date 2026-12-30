@@ -248,7 +248,7 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   h1{overflow-wrap:anywhere}
   input,select,textarea{font-size:16px!important;max-width:100%}
   .center.login{margin-top:3rem}
-  .chart-wrap{overflow-x:auto}.chart-wrap svg{min-width:640px}
+  .chart-wrap{overflow-x:auto}.chart-wrap svg{min-width:820px}
   .card>form:not(.row) input:not([type=checkbox]){width:100%}
   form.row{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
   form.row>label{min-width:0;width:100%}
@@ -277,8 +277,10 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
   .users-table tbody td:nth-child(8){grid-column:1/-1}
   .status-cell{flex-wrap:wrap;white-space:normal}
   .node-traffic tbody td{white-space:normal;text-align:left!important}
-  .node-traffic tbody td:nth-child(7),.node-traffic tbody td:nth-child(8),
-  .node-traffic tbody td:nth-child(9){padding-left:0;padding-right:0}
+  /* Desktop column widths (%) must not carry into the card grid: they
+     squeezed 节点/状态/健康 into narrow wrapping columns on phones. */
+  .mobile-cards tbody td,.mobile-cards tfoot td{width:auto!important}
+  .node-traffic tbody td{padding-left:0!important;padding-right:0!important}
   .nodes-table tbody td:nth-child(2),.nodes-table tbody td:nth-child(3),
   .nodes-table tbody td:nth-child(4),.nodes-table tbody td:nth-child(5),
   .nodes-table tbody td:nth-child(6){min-width:0;padding-left:0;padding-right:0;white-space:normal}

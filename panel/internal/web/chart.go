@@ -240,13 +240,14 @@ func trafficChartBlock(title string, month, last14, last7 []service.DailyTotal) 
 		`root.querySelectorAll('[data-chart-panel]').forEach(function(p){p.hidden=p.dataset.chartPanel!==btn.dataset.chartView});` +
 		`root.querySelector('[data-chart-total]').textContent=btn.dataset.total;` +
 		`root.querySelector('[data-chart-cum]').textContent=btn.dataset.cum;` +
-		`root.querySelector('[data-chart-peak]').textContent=btn.dataset.peak;tip.hidden=true;});});` +
+		`root.querySelector('[data-chart-peak]').textContent=btn.dataset.peak;tip.hidden=true;root.querySelectorAll('.chart-wrap').forEach(function(w){w.scrollLeft=w.scrollWidth});});});` +
 		`root.addEventListener('mousemove',function(e){var bar=e.target.closest('.chart-bar');` +
 		`if(!bar){tip.hidden=true;return}tip.textContent=bar.dataset.tip;tip.hidden=false;` +
 		`var r=root.getBoundingClientRect();var x=e.clientX-r.left+12,y=e.clientY-r.top-30;` +
 		`x=Math.max(0,Math.min(x,r.width-tip.offsetWidth));y=Math.max(0,y);` +
 		`tip.style.left=x+'px';tip.style.top=y+'px';});` +
-		`root.addEventListener('mouseleave',function(){tip.hidden=true});})();</script>`)
+		`root.addEventListener('mouseleave',function(){tip.hidden=true});` +
+		`root.querySelectorAll('.chart-wrap').forEach(function(w){w.scrollLeft=w.scrollWidth});})();</script>`)
 	b.WriteString(`</div>`)
 	return template.HTML(b.String())
 }
