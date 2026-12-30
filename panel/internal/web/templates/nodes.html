@@ -114,13 +114,13 @@
         </tr>
         {{else}}
         <tr>
-          <td>{{.Name}} <span class="dim">{{.Country}}</span><div class="dim" style="font-size:.75rem">排序 {{.SortOrder}}{{with .OutboundIP}} · 出站{{outboundip .}}{{end}}</div></td>
+          <td>{{.Name}} <span class="dim">{{.Country}}</span><span class="dim node-sort">排序 {{.SortOrder}}{{with .OutboundIP}} · 出站{{outboundip .}}{{end}}</span></td>
           <td data-label="倍率">{{.RateText}}×{{if eq .RateMilli 0}} <span class="dim">不扣套餐</span>{{end}}</td>
           <td class="dim" data-label="地址">
             {{.Address}}
             {{/* This value is what every subscription hands to a client. */}}
             {{if index $.BareIP .ID}}
-              <div style="font-size:.75rem;color:var(--warn)"
+              <div class="addr-warn" style="font-size:.75rem;color:var(--warn)"
                    title="订阅里发给客户端的就是这个地址。填域名的话换服务器只需改 DNS，而且 AnyTLS 的证书只对域名有效。">
                 建议改为域名</div>{{end}}
           </td>
@@ -145,7 +145,7 @@
               <a href="{{panelPath "/nodes/"}}{{.ID}}/inbounds" class="pill bad"
                  style="margin-left:.35rem">未生效</a>{{end}}
           </td>
-          <td data-label="版本"><code class="mono">{{if .Version}}{{.Version}}{{else}}—{{end}}</code></td>
+          <td class="node-version" data-label="版本"><code class="mono">{{if .Version}}{{.Version}}{{else}}—{{end}}</code></td>
           <td class="mobile-actions" style="text-align:right;white-space:nowrap">
             <button class="ghost" hx-get="{{panelPath "/nodes/"}}{{.ID}}/edit"
                     hx-target="#nodes" hx-swap="outerHTML">编辑</button>
