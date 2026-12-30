@@ -71,7 +71,7 @@ td.num{font-variant-numeric:tabular-nums}
 .node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:11%;overflow-wrap:anywhere}
 .node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:6%;padding-left:0}
 .node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:16%}
-.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:5%;padding-right:.45rem}
+.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:5%;padding-right:calc(.45rem - 5px)}
 .node-traffic th:nth-child(5),.node-traffic td:nth-child(5){width:10%}
 .node-traffic th:nth-child(6),.node-traffic td:nth-child(6){width:10%}
 .node-traffic th:nth-child(7),.node-traffic td:nth-child(7){width:11%;padding-right:1.4rem}
@@ -81,6 +81,7 @@ td.num{font-variant-numeric:tabular-nums}
 .node-traffic th:nth-child(n+4),.node-traffic td:nth-child(n+4){white-space:nowrap}
 /* Totals row starts with colspan=3, so nth-child shifts: without this reset
    the reset-column padding-left lands on the 100% cell and overflows. */
+.node-traffic tfoot td:nth-child(2){padding-right:calc(.45rem - 5px)}
 .node-traffic tfoot td:nth-child(5){padding-right:1.4rem}
 .node-traffic tfoot td:nth-child(7){padding-right:2.4rem}
 .node-traffic tfoot td:nth-child(8){padding-left:.45rem;padding-right:.45rem}
