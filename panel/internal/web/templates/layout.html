@@ -70,23 +70,24 @@ td.num{font-variant-numeric:tabular-nums}
 .node-traffic th,.node-traffic td{min-width:0;padding:.5rem .45rem}
 .node-traffic th:nth-child(1),.node-traffic td:nth-child(1){width:11%;overflow-wrap:anywhere}
 .node-traffic th:nth-child(2),.node-traffic td:nth-child(2){width:6%;padding-left:0}
-.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:16%}
-.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:5%;padding-right:calc(.45rem - 5px)}
-.node-traffic th:nth-child(5),.node-traffic td:nth-child(5){width:10%}
-.node-traffic th:nth-child(6),.node-traffic td:nth-child(6){width:10%}
-.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){width:11%;padding-right:1.4rem}
+.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){width:16%;padding-left:calc(.45rem + 3px)}
+.node-traffic th:nth-child(4),.node-traffic td:nth-child(4){width:5%;padding-right:calc(.45rem - 8px)}
+.node-traffic th:nth-child(5),.node-traffic td:nth-child(5){width:10%;padding-right:calc(.45rem - 3px)}
+.node-traffic th:nth-child(6),.node-traffic td:nth-child(6){width:10%;padding-right:calc(.45rem - 3px)}
+.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){width:11%;padding-right:calc(1.4rem - 3px)}
 .node-traffic th:nth-child(8),.node-traffic td:nth-child(8){width:15.5%;padding-left:6.4rem}
 .node-traffic th:nth-child(9),.node-traffic td:nth-child(9){width:8%;padding-right:2.4rem}
 .node-traffic th:nth-child(10),.node-traffic td:nth-child(10){width:7.5%}
 .node-traffic th:nth-child(n+4),.node-traffic td:nth-child(n+4){white-space:nowrap}
 /* Totals row starts with colspan=3, so nth-child shifts: without this reset
    the reset-column padding-left lands on the 100% cell and overflows. */
-.node-traffic tfoot td:nth-child(2){padding-right:calc(.45rem - 5px)}
-.node-traffic tfoot td:nth-child(5){padding-right:1.4rem}
+.node-traffic tfoot td:nth-child(2){padding-right:calc(.45rem - 8px)}
+.node-traffic tfoot td:nth-child(3),.node-traffic tfoot td:nth-child(4){padding-right:calc(.45rem - 3px)}
+.node-traffic tfoot td:nth-child(5){padding-right:calc(1.4rem - 3px)}
 .node-traffic tfoot td:nth-child(7){padding-right:2.4rem}
 .node-traffic tfoot td:nth-child(8){padding-left:.45rem;padding-right:.45rem}
-@media(max-width:1280px){.node-traffic .pill{padding:.1rem .35rem}.node-traffic th,.node-traffic td{padding:.45rem .3rem}.node-traffic td{font-size:.82rem}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:.9rem}.node-traffic tfoot td:nth-child(5){padding-right:.9rem}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:3.9rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:1.2rem}}
-@media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .22rem}.node-traffic td{font-size:.78rem}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:.6rem}.node-traffic tfoot td:nth-child(5){padding-right:.6rem}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:2.8rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:.6rem}}
+@media(max-width:1280px){.node-traffic .pill{padding:.1rem .35rem}.node-traffic th,.node-traffic td{padding:.45rem .3rem}.node-traffic td{font-size:.82rem}.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){padding-left:calc(.3rem + 3px)}.node-traffic th:nth-child(5),.node-traffic td:nth-child(5),.node-traffic th:nth-child(6),.node-traffic td:nth-child(6),.node-traffic tfoot td:nth-child(3),.node-traffic tfoot td:nth-child(4){padding-right:calc(.3rem - 3px)}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:calc(.9rem - 3px)}.node-traffic tfoot td:nth-child(5){padding-right:calc(.9rem - 3px)}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:3.9rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:1.2rem}}
+@media(max-width:1100px){.node-traffic th,.node-traffic td{padding:.4rem .22rem}.node-traffic td{font-size:.78rem}.node-traffic th:nth-child(3),.node-traffic td:nth-child(3){padding-left:calc(.22rem + 3px)}.node-traffic th:nth-child(5),.node-traffic td:nth-child(5),.node-traffic th:nth-child(6),.node-traffic td:nth-child(6),.node-traffic tfoot td:nth-child(3),.node-traffic tfoot td:nth-child(4){padding-right:calc(.22rem - 3px)}.node-traffic th:nth-child(7),.node-traffic td:nth-child(7){padding-right:calc(.6rem - 3px)}.node-traffic tfoot td:nth-child(5){padding-right:calc(.6rem - 3px)}.node-traffic th:nth-child(8),.node-traffic td:nth-child(8){padding-left:2.8rem}.node-traffic th:nth-child(9),.node-traffic td:nth-child(9),.node-traffic tfoot td:nth-child(7){padding-right:.6rem}}
 @media(max-width:1400px){.health-cell{font-size:.7rem!important;white-space:normal!important}.health-cell>div>span:first-child{width:1.9rem!important}}
 .users-table{table-layout:auto;width:100%}
 .users-table th,.users-table td{min-width:0}
