@@ -110,3 +110,19 @@ func TestMonthChartDenseLabels(t *testing.T) {
 		t.Errorf("dense value labels should be compact: %s", svg)
 	}
 }
+
+// Duo's redesign: total + cumulative pill, 7/14/month toggle, red peak.
+func TestTrafficChartBlock(t *testing.T) {
+	month := days(make([]int64, 31)...)
+	month[27].Bytes = 8 << 30
+	html := string(trafficChartBlock("2026年12月流量", month, days(1, 2, 3), days(4, 5)))
+	for _, want := range []string{"2026年12月流量", "本月累计", "近 7 天", "近 14 天", "本月", "峰值",
+		`data-chart-view="7"`, `data-chart-panel="m"`, "#f43f5e", "#71717a", "drop-shadow", "data-tip="} {
+		if !strings.Contains(html, want) {
+			t.Errorf("chart block missing %q", want)
+		}
+	}
+	if strings.Count(html, "<svg ") != 3 {
+		t.Errorf("want 3 view svgs, got %d", strings.Count(html, "<svg "))
+	}
+}

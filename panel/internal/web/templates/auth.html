@@ -52,9 +52,8 @@
     <div class="stat"><div class="n">{{bytes .Traffic}}</div><div class="k">累计流量</div></div>
   </div>
 
-  <div class="card">
-    <div class="k" style="margin-bottom:.5rem">{{.ChartTitle}}</div>
-    <div class="chart-wrap" style="color:var(--accent)">{{.Chart}}</div>
+  <div class="card chart-card">
+    {{.Chart}}
   </div>
 
   {{/* A single total says how much and nothing else — not which node is

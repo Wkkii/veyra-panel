@@ -215,6 +215,15 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	last14, err := s.svc.TrafficHistory(14)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	last7 := last14
+	if len(last14) > 7 {
+		last7 = last14[len(last14)-7:]
+	}
 	online := s.nodes.OnlineUsers()
 	nodesUp := 0
 	for _, n := range nodes {
@@ -274,7 +283,7 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		"NodesUp":     nodesUp,
 		"Inbounds":    len(inbounds),
 		"Traffic":     totalTraffic,
-		"Chart":       trafficChart(history),
+		"Chart":       trafficChartBlock(chartTitle, history, last14, last7),
 		"NodeTraffic": rows,
 		"ChartTitle":  chartTitle,
 		// The per-node ledger and the per-user totals are counted

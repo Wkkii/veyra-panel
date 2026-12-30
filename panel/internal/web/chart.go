@@ -18,6 +18,10 @@ import (
 // stretched bars and text with the card width, which is what made the old
 // chart look deformed on wide screens.
 func trafficChart(days []service.DailyTotal) template.HTML {
+	return trafficChartID(days, "m")
+}
+
+func trafficChartID(days []service.DailyTotal, id string) template.HTML {
 	const (
 		height = 230
 		top    = 26 // room for value labels above bars
@@ -58,10 +62,12 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, `<svg viewBox="0 0 %d %d" width="100%%" role="img" aria-label="每日流量" style="display:block;height:auto">`+
-		`<defs><linearGradient id="aurora" x1="0" y1="0" x2="0" y2="1">`+
-		`<stop offset="0%%" stop-color="#819FA7"/><stop offset="100%%" stop-color="#2A363A"/>`+
+		`<defs><linearGradient id="bar-%s" x1="0" y1="0" x2="0" y2="1">`+
+		`<stop offset="0%%" stop-color="#71717a"/><stop offset="100%%" stop-color="#27272a"/>`+
+		`</linearGradient><linearGradient id="peak-%s" x1="0" y1="0" x2="0" y2="1">`+
+		`<stop offset="0%%" stop-color="#fb7185"/><stop offset="100%%" stop-color="#f43f5e"/>`+
 		`</linearGradient></defs>`,
-		width, height)
+		width, height, id, id)
 
 	// Gridlines at peak and half peak, labelled on the left.
 	for _, frac := range []struct {
@@ -92,16 +98,28 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 		dayStr := d.Day.Format("2006-01-02")
 		isToday := dayStr == today
 		isFuture := dayStr > today
+		isPeak := peak > 0 && d.Bytes == peak
 		opacity := "0.75"
-		if isToday {
+		if isToday || isPeak {
 			opacity = "1"
+		}
+		fill := "url(#bar-" + id + ")"
+		if isPeak {
+			fill = "url(#peak-" + id + ")"
 		}
 		title := fmt.Sprintf("%s 合计 %s（上行 %s / 下行 %s）",
 			d.Day.Format("01-02"), humanBytes(d.Bytes), humanBytes(d.Up), humanBytes(d.Down))
 		if h > 0 {
+			extra := ""
+			if isPeak {
+				extra += ` style="filter:drop-shadow(0 0 6px rgba(244,63,94,.55))"`
+			}
+			if isToday {
+				extra += ` stroke="#e4e4e7" stroke-width="1"`
+			}
 			fmt.Fprintf(&b,
-				`<rect x="%d" y="%d" width="%d" height="%d" fill="url(#aurora)" opacity="%s"><title>%s</title></rect>`,
-				x, base-h, barW, h, opacity, title)
+				`<rect class="chart-bar" data-tip="%s" x="%d" y="%d" width="%d" height="%d" fill="%s" opacity="%s"%s><title>%s</title></rect>`,
+				title, x, base-h, barW, h, fill, opacity, extra, title)
 		} else {
 			// Empty day: a short tick on the baseline so zero is visible,
 			// not a missing bar. Future days of the month are fainter
@@ -111,8 +129,8 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 				tickOpacity = "0.1"
 			}
 			fmt.Fprintf(&b,
-				`<rect x="%d" y="%d" width="%d" height="3" fill="url(#aurora)" opacity="%s"><title>%s</title></rect>`,
-				x, base-3, barW, tickOpacity, title)
+				`<rect x="%d" y="%d" width="%d" height="3" fill="%s" opacity="%s"><title>%s</title></rect>`,
+				x, base-3, barW, fill, tickOpacity, title)
 		}
 		weight := ""
 		if isToday {
@@ -121,18 +139,19 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 		// Value above the bar (0 for empty days, nothing for future days).
 		// Dense (month) charts use compact units so neighbouring labels
 		// do not collide.
-		if !isFuture {
+		if !isFuture && d.Bytes > 0 {
 			vy := base - h - 6
-			if h == 0 {
-				vy = base - 9
-			}
 			value := humanBytes(d.Bytes)
 			if dense {
 				value = compactBytes(d.Bytes)
 			}
+			vfill, vop, vw := "currentColor", "0.85", weight
+			if isPeak {
+				vfill, vop, vw = "#f43f5e", "1", ` font-weight="700"`
+			}
 			fmt.Fprintf(&b,
-				`<text x="%d" y="%d" font-size="11" fill="currentColor" opacity="0.85" text-anchor="middle"%s>%s</text>`,
-				cx, vy, weight, value)
+				`<text x="%d" y="%d" font-size="11" fill="%s" opacity="%s" text-anchor="middle"%s>%s</text>`,
+				cx, vy, vfill, vop, vw, value)
 		}
 		// Date under the bar; today says so. Dense charts label by day of
 		// month only — the title already names the month.
@@ -146,6 +165,9 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 		if isFuture {
 			labelOpacity = "0.3"
 		}
+		if isToday {
+			labelOpacity = "1"
+		}
 		fmt.Fprintf(&b,
 			`<text x="%d" y="%d" font-size="11" fill="currentColor" opacity="%s" text-anchor="middle"%s>%s</text>`,
 			cx, base+18, labelOpacity, weight, label)
@@ -153,6 +175,79 @@ func trafficChart(days []service.DailyTotal) template.HTML {
 
 	b.WriteString(`</svg>`)
 	// Only formatted numbers and dates are interpolated, so this is safe.
+	return template.HTML(b.String())
+}
+
+// trafficChartBlock is the dashboard chart card content: title, big total
+// with a cumulative pill, a 近7天/近14天/本月 toggle and a red peak pill,
+// per Duo's design. All three views are server-rendered; the toggle only
+// shows/hides panels and swaps the total/peak text, so no extra request.
+func trafficChartBlock(title string, month, last14, last7 []service.DailyTotal) template.HTML {
+	type view struct {
+		key, label, cum string
+		days            []service.DailyTotal
+	}
+	views := []view{
+		{"7", "近 7 天", "近7天累计", last7},
+		{"14", "近 14 天", "近14天累计", last14},
+		{"m", "本月", "本月累计", month},
+	}
+	sumPeak := func(days []service.DailyTotal) (int64, int64) {
+		var sum, peak int64
+		for _, d := range days {
+			sum += d.Bytes
+			if d.Bytes > peak {
+				peak = d.Bytes
+			}
+		}
+		return sum, peak
+	}
+	var b strings.Builder
+	b.WriteString(`<div class="chart-block">`)
+	// Header row: title/total left, toggle + peak pill right.
+	b.WriteString(`<div class="chart-head"><div>`)
+	fmt.Fprintf(&b, `<div class="k">%s</div>`, template.HTMLEscapeString(title))
+	mSum, mPeak := sumPeak(month)
+	fmt.Fprintf(&b, `<div class="chart-total-row"><span class="chart-total" data-chart-total>%s</span>`+
+		`<span class="chart-cum" data-chart-cum>本月累计</span></div></div>`, humanBytes(mSum))
+	b.WriteString(`<div class="chart-head-right"><div class="chart-toggle" role="tablist">`)
+	for _, v := range views {
+		sum, peak := sumPeak(v.days)
+		on := ""
+		if v.key == "m" {
+			on = ` class="on"`
+		}
+		fmt.Fprintf(&b, `<button type="button"%s data-chart-view="%s" data-total="%s" data-cum="%s" data-peak="%s">%s</button>`,
+			on, v.key, humanBytes(sum), v.cum, humanBytes(peak), v.label)
+	}
+	b.WriteString(`</div>`)
+	fmt.Fprintf(&b, `<span class="chart-peak"><span class="chart-peak-dot"></span>峰值 <span data-chart-peak>%s</span></span>`,
+		humanBytes(mPeak))
+	b.WriteString(`</div></div>`)
+	for _, v := range views {
+		hidden := ""
+		if v.key != "m" {
+			hidden = " hidden"
+		}
+		fmt.Fprintf(&b, `<div class="chart-wrap" data-chart-panel="%s"%s>%s</div>`,
+			v.key, hidden, trafficChartID(v.days, v.key))
+	}
+	b.WriteString(`<div class="chart-tip" hidden></div>`)
+	b.WriteString(`<script>(function(){var root=document.currentScript.closest('.chart-block');if(!root)return;` +
+		`var tip=root.querySelector('.chart-tip');` +
+		`root.querySelectorAll('[data-chart-view]').forEach(function(btn){btn.addEventListener('click',function(){` +
+		`root.querySelectorAll('[data-chart-view]').forEach(function(x){x.classList.toggle('on',x===btn)});` +
+		`root.querySelectorAll('[data-chart-panel]').forEach(function(p){p.hidden=p.dataset.chartPanel!==btn.dataset.chartView});` +
+		`root.querySelector('[data-chart-total]').textContent=btn.dataset.total;` +
+		`root.querySelector('[data-chart-cum]').textContent=btn.dataset.cum;` +
+		`root.querySelector('[data-chart-peak]').textContent=btn.dataset.peak;tip.hidden=true;});});` +
+		`root.addEventListener('mousemove',function(e){var bar=e.target.closest('.chart-bar');` +
+		`if(!bar){tip.hidden=true;return}tip.textContent=bar.dataset.tip;tip.hidden=false;` +
+		`var r=root.getBoundingClientRect();var x=e.clientX-r.left+12,y=e.clientY-r.top-30;` +
+		`x=Math.max(0,Math.min(x,r.width-tip.offsetWidth));y=Math.max(0,y);` +
+		`tip.style.left=x+'px';tip.style.top=y+'px';});` +
+		`root.addEventListener('mouseleave',function(){tip.hidden=true});})();</script>`)
+	b.WriteString(`</div>`)
 	return template.HTML(b.String())
 }
 
