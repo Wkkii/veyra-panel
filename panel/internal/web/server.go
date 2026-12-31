@@ -304,6 +304,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /settings/2fa/enable", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPEnable))))
 	mux.Handle("POST /settings/2fa/disable", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPDisable))))
 	mux.Handle("POST /settings/2fa/recovery", s.auth(s.requireCSRF(http.HandlerFunc(s.postTOTPRecovery))))
+	mux.Handle("POST /settings/password", s.auth(s.requireCSRF(http.HandlerFunc(s.postChangePassword))))
 
 	// Everything else needs a session, and every state-changing route
 	// needs a CSRF token. The two gates stack: auth() first (so we know

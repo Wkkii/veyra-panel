@@ -250,3 +250,48 @@ func TestSetAdminReplaces(t *testing.T) {
 		t.Error("a password past bcrypt's limit was accepted; it would be truncated")
 	}
 }
+
+// The settings-page password change: the current password is the proof, so
+// a wrong one is bad credentials (the caller feeds it into the login
+// lockout), and the new password obeys the same length rules as setup.
+func TestChangeAdminPassword(t *testing.T) {
+	svc := authFixture(t)
+	if _, err := svc.CreateAdmin("admin", "correct-horse-battery"); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := svc.ChangeAdminPassword("not-the-password", "a-brand-new-password"); !errors.Is(err, ErrBadCredentials) {
+		t.Errorf("wrong current password: err = %v, want ErrBadCredentials", err)
+	}
+	if err := svc.ChangeAdminPassword("correct-horse-battery", "correct-horse-battery"); err == nil {
+		t.Error("reusing the current password was accepted")
+	}
+	if err := svc.ChangeAdminPassword("correct-horse-battery", "1234567"); err == nil {
+		t.Error("a seven-character new password was accepted; the floor is 8")
+	}
+	if err := svc.ChangeAdminPassword("correct-horse-battery", strings.Repeat("x", 73)); err == nil {
+		t.Error("a new password past bcrypt's limit was accepted; it would be truncated")
+	}
+	// None of the refusals above may have touched the stored password.
+	if err := svc.CheckAdmin("admin", "correct-horse-battery"); err != nil {
+		t.Fatalf("a refused change displaced the password: %v", err)
+	}
+
+	if err := svc.ChangeAdminPassword("correct-horse-battery", "a-brand-new-password"); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.CheckAdmin("admin", "a-brand-new-password"); err != nil {
+		t.Errorf("the new password does not work: %v", err)
+	}
+	if err := svc.CheckAdmin("admin", "correct-horse-battery"); err == nil {
+		t.Error("the old password still works after the change")
+	}
+
+	// Eight characters is the floor, and the floor itself is accepted.
+	if err := svc.ChangeAdminPassword("a-brand-new-password", "12345678"); err != nil {
+		t.Errorf("an eight-character new password was refused: %v", err)
+	}
+	if err := svc.CheckAdmin("admin", "12345678"); err != nil {
+		t.Errorf("the eight-character password does not work: %v", err)
+	}
+}

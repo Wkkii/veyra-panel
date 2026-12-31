@@ -58,7 +58,7 @@ Answer the prompts:
 1. **Panel domain** — must already resolve to this server;
 2. **Subscription domain** (optional) — press Enter to serve subscriptions from the panel domain;
 3. **Let's Encrypt email** (optional);
-4. **Administrator username and password** — at least 12 characters, not echoed.
+4. **Administrator username and password** — at least 8 characters, not echoed.
 
 The script downloads the binary, obtains a certificate, creates the administrator and starts the service. The administrator exists before the service is reachable, so nobody can claim the panel first.
 

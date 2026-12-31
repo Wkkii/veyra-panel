@@ -245,13 +245,13 @@ if [ "$ACTION" = install ] && [ ! -f "$ROOT/skysbx.db" ]; then
             tries=$((tries + 1))
             [ "$tries" -le 5 ] || die "giving up on the administrator password"
 
-            printf '  Administrator password (at least 12 characters): '
+            printf '  Administrator password (at least 8 characters): '
             stty -echo 2>/dev/null || true
             read -r ADMIN_PASS || { stty echo 2>/dev/null || true; die "no password given"; }
             stty echo 2>/dev/null || true
             printf '\n'
-            if [ "${#ADMIN_PASS}" -lt 12 ]; then
-                warn "too short — at least 12 characters"
+            if [ "${#ADMIN_PASS}" -lt 8 ]; then
+                warn "too short — at least 8 characters"
                 ADMIN_PASS=""
                 continue
             fi
@@ -272,7 +272,7 @@ if [ "$ACTION" = install ] && [ ! -f "$ROOT/skysbx.db" ]; then
     fi
 
     ADMIN_USER=${ADMIN_USER:-admin}
-    [ "${#ADMIN_PASS}" -ge 12 ] || die "the administrator password must be at least 12 characters"
+    [ "${#ADMIN_PASS}" -ge 8 ] || die "the administrator password must be at least 8 characters"
 fi
 
 command -v curl >/dev/null || { apt-get update -qq && apt-get install -y -qq curl; }
