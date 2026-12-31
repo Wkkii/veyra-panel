@@ -22,14 +22,6 @@ document.addEventListener('htmx:configRequest', function (e) {
     }
   }
 });
-function hideOkBanners() {
-  document.querySelectorAll('.banner.ok').forEach(function (b) {
-    if (b._t) return;
-    b._t = setTimeout(function () { b.remove(); }, 6000);
-  });
-}
-document.addEventListener('DOMContentLoaded', hideOkBanners);
-document.addEventListener('htmx:afterSwap', hideOkBanners);
 </script>
 <style>
 :root{--bg:#0f1115;--panel:#171a21;--line:#252a34;--fg:#dfe3ea;--dim:#8b94a5;
@@ -403,19 +395,11 @@ document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
   err.innerHTML = e.detail.xhr.responseText;
   clearTimeout(err._t);
-  err._t = setTimeout(function () { err.innerHTML = ''; }, 6000);
+  err._t = setTimeout(function () { err.innerHTML = ''; }, 3000);
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
 });
-function hideOkBanners() {
-  document.querySelectorAll('.banner.ok').forEach(function (b) {
-    if (b._t) return;
-    b._t = setTimeout(function () { b.remove(); }, 6000);
-  });
-}
-document.addEventListener('DOMContentLoaded', hideOkBanners);
-document.addEventListener('htmx:afterSwap', hideOkBanners);
 </script>
 <footer style="text-align:center;padding:1rem;font-size:.8rem;color:var(--accent)"><div style="margin-bottom:.45rem"><a href="https://ds.wkkee.com" target="_blank" rel="noopener noreferrer">DStatus</a><span style="margin:0 .45rem">·</span><a href="https://km.wkkee.com" target="_blank" rel="noopener noreferrer">Komari</a></div><a href="https://github.com/Wkkii/veyra-panel" target="_blank" rel="noopener noreferrer">Vackey's Panel · 基于 Veyra · Zayvian</a> · <a href="https://github.com/Zayvian/veyra-panel" target="_blank" rel="noopener noreferrer">源代码</a></footer>
 </body>
@@ -429,7 +413,7 @@ document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
   err.innerHTML = e.detail.xhr.responseText;
   clearTimeout(err._t);
-  err._t = setTimeout(function () { err.innerHTML = ''; }, 6000);
+  err._t = setTimeout(function () { err.innerHTML = ''; }, 3000);
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
