@@ -392,7 +392,6 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
 document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
   err.innerHTML = e.detail.xhr.responseText;
-  err.scrollIntoView({behavior:'smooth',block:'center'});
   clearTimeout(err._t);
   err._t = setTimeout(function () { err.innerHTML = ''; }, 6000);
 });
@@ -411,7 +410,6 @@ document.body.addEventListener('htmx:beforeSwap', function (e) {
 document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
   err.innerHTML = e.detail.xhr.responseText;
-  err.scrollIntoView({behavior:'smooth',block:'center'});
   clearTimeout(err._t);
   err._t = setTimeout(function () { err.innerHTML = ''; }, 6000);
 });
