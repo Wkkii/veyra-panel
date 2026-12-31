@@ -46,6 +46,9 @@ type InboundEdit struct {
 
 	// Hysteria2.
 	Masquerade string
+
+	// Trojan.
+	Fallback string
 }
 
 // EditInbound changes an existing inbound in place.
@@ -134,6 +137,11 @@ func (s *Service) EditInbound(id int64, e InboundEdit) (*store.Inbound, error) {
 		}
 		if in.Protocol == store.ProtoHysteria2 {
 			if err := applyHysteria2(&sb, e.Masquerade); err != nil {
+				return nil, err
+			}
+		}
+		if in.Protocol == store.ProtoTrojan {
+			if err := applyTrojan(&sb, e.Fallback); err != nil {
 				return nil, err
 			}
 		}

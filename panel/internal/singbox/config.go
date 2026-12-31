@@ -164,6 +164,11 @@ type Inbound struct {
 	// Server-side only: clients never see it.
 	Masquerade *Masquerade `json:"masquerade,omitempty"`
 
+	// Trojan only: where a connection that does not authenticate is handed,
+	// decrypted, so a browser or prober sees an ordinary website instead of
+	// an error that names a proxy. Server-side only.
+	Fallback *Fallback `json:"fallback,omitempty"`
+
 	// XHTTP is not sing-box's: it marks a VLESS inbound served by Xray over
 	// its XHTTP transport, which sing-box does not have. Such an inbound is
 	// stored in this shape like every other and never reaches sing-box — it
@@ -181,6 +186,13 @@ type Inbound struct {
 type XHTTP struct {
 	Path string `json:"path"`
 	Mode string `json:"mode"` // always "auto": the client picks
+}
+
+// Fallback is a plain HTTP server a Trojan inbound hands unauthenticated
+// connections to.
+type Fallback struct {
+	Server     string `json:"server"`
+	ServerPort int    `json:"server_port"`
 }
 
 // Masquerade proxies non-client requests to a real website.

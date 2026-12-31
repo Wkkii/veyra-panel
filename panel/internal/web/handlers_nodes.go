@@ -438,6 +438,7 @@ func (s *Server) createInbound(w http.ResponseWriter, r *http.Request) {
 		HopPorts:    strings.TrimSpace(r.FormValue("hop_ports")),
 		HopInterval: strings.TrimSpace(r.FormValue("hop_interval")),
 		Masquerade:  r.FormValue("masquerade"),
+		Fallback:    r.FormValue("fallback"),
 	}
 	if (spec.Protocol == store.ProtoAnyTLS || spec.Protocol == store.ProtoHysteria2 || spec.Protocol == store.ProtoTUIC || spec.Protocol == store.ProtoTrojan || spec.Protocol == store.ProtoVMess) && spec.ServerName == "" {
 		if n, err := s.svc.Node(nodeID); err == nil {
@@ -475,9 +476,14 @@ func (s *Server) inboundEditFields(data map[string]any, inbounds []*store.Inboun
 	data["EditTLS"] = tls
 	data["EditHopping"] = in.Protocol == store.ProtoHysteria2
 	data["EditHysteria2"] = in.Protocol == store.ProtoHysteria2
+	data["EditTrojan"] = in.Protocol == store.ProtoTrojan
 	data["Masquerade"] = ""
 	if sb.Masquerade != nil {
 		data["Masquerade"] = sb.Masquerade.URL
+	}
+	data["Fallback"] = ""
+	if sb.Fallback != nil {
+		data["Fallback"] = fmt.Sprintf("%s:%d", sb.Fallback.Server, sb.Fallback.ServerPort)
 	}
 	data["HopPorts"] = client.HopPorts
 	data["HopInterval"] = client.HopInterval
@@ -551,6 +557,7 @@ func (s *Server) updateInbound(w http.ResponseWriter, r *http.Request) {
 		HopPorts:    strings.TrimSpace(r.FormValue("hop_ports")),
 		HopInterval: strings.TrimSpace(r.FormValue("hop_interval")),
 		Masquerade:  r.FormValue("masquerade"),
+		Fallback:    r.FormValue("fallback"),
 	})
 	if err != nil {
 		s.fail(w, r, err)

@@ -63,6 +63,10 @@ type InboundSpec struct {
 
 	// Hysteria2: the website non-clients are shown. See applyHysteria2.
 	Masquerade string
+
+	// Trojan: "host:port" of the plain HTTP site unauthenticated
+	// connections are handed to. See applyTrojan.
+	Fallback string
 }
 
 // ClientParams are the bits a client needs and the server does not: Reality's
@@ -214,6 +218,11 @@ func BuildInbound(spec InboundSpec) (*store.Inbound, error) {
 		}
 		if spec.Protocol == store.ProtoHysteria2 {
 			if err := applyHysteria2(&in, spec.Masquerade); err != nil {
+				return nil, err
+			}
+		}
+		if spec.Protocol == store.ProtoTrojan {
+			if err := applyTrojan(&in, spec.Fallback); err != nil {
 				return nil, err
 			}
 		}
