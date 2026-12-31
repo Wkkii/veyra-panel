@@ -230,8 +230,8 @@ button.danger:hover{color:var(--bad);border-color:var(--bad)}
 #err .banner{width:fit-content;max-width:100%}
 #err.err-login{max-width:22rem;padding:0}
 #err.err-login .banner{width:100%;text-align:center}
-@keyframes banner-blink{0%,100%{opacity:1}25%,75%{opacity:.25}}
-.banner.blink{animation:banner-blink .9s ease}
+@keyframes banner-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+.banner.blink{animation:banner-shake .45s ease}
 .banner.ok{background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.4);color:#8ff0c0;width:fit-content;max-width:100%}
 .token{background:rgba(240,160,32,.1);border:1px solid rgba(240,160,32,.35);
        color:#ffd591;padding:.7rem .8rem;border-radius:6px;margin-bottom:1rem}
