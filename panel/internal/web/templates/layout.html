@@ -220,8 +220,9 @@ button.danger:hover{color:var(--bad);border-color:var(--bad)}
 .stat .n{font-size:1.6rem;font-weight:600}
 .banner{padding:.6rem .8rem;border-radius:6px;margin-bottom:1rem;
         background:rgba(229,72,77,.12);border:1px solid rgba(229,72,77,.35);color:#ffb4b6}
-#err{max-width:min(97vw,1760px);margin:0 auto;padding:0 1rem}
-#err .banner{width:fit-content;max-width:100%}
+#err{position:fixed;top:1rem;left:50%;transform:translateX(-50%);z-index:60;max-width:min(94vw,34rem)}
+#err .banner{width:fit-content;max-width:100%;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.banner.ok{background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.4);color:#8ff0c0;width:fit-content;max-width:100%}
 .token{background:rgba(240,160,32,.1);border:1px solid rgba(240,160,32,.35);
        color:#ffd591;padding:.7rem .8rem;border-radius:6px;margin-bottom:1rem}
 .token code{display:block;margin-top:.4rem;word-break:break-all;color:#fff;
@@ -389,8 +390,10 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
 // htmx does not swap non-2xx responses by default. Errors from the server are
 // rendered as a banner, so route them into the page instead of discarding them.
 document.body.addEventListener('htmx:responseError', function (e) {
-  document.getElementById('err').innerHTML = e.detail.xhr.responseText;
-  window.scrollTo(0, 0);
+  var err = document.getElementById('err');
+  err.innerHTML = e.detail.xhr.responseText;
+  clearTimeout(err._t);
+  err._t = setTimeout(function () { err.innerHTML = ''; }, 4500);
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
@@ -405,8 +408,10 @@ document.body.addEventListener('htmx:beforeSwap', function (e) {
 <div id="err"></div>
 <script>
 document.body.addEventListener('htmx:responseError', function (e) {
-  document.getElementById('err').innerHTML = e.detail.xhr.responseText;
-  window.scrollTo(0, 0);
+  var err = document.getElementById('err');
+  err.innerHTML = e.detail.xhr.responseText;
+  clearTimeout(err._t);
+  err._t = setTimeout(function () { err.innerHTML = ''; }, 4500);
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }

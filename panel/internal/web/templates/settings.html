@@ -4,7 +4,7 @@
 <main>
   <h1>设置</h1>
   <div id="settings">
-    {{if .Saved}}<div class="card" style="border-color:rgba(62,207,142,.4)"><span class="pill ok">{{.Saved}}</span></div>{{end}}
+    {{if .Saved}}<div class="banner ok">{{.Saved}}</div>{{end}}
     <form class="card" hx-post="{{panelPath "/settings"}}" hx-target="#settings" hx-swap="innerHTML">
       <label>面板访问路径
         <input name="access_path" value="{{.AccessPath}}" placeholder="/skypanel" autocomplete="off">
