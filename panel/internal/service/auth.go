@@ -79,12 +79,12 @@ func checkAdminCredentials(username, password string) (string, string, error) {
 		return "", "", invalid("username is required")
 	}
 	if len(password) < 8 {
-		return "", "", invalid("password must be at least 8 characters")
+		return "", "", invalid("密码至少 8 个字符")
 	}
 	if len(password) > 72 {
 		// bcrypt would truncate silently, so anything past its limit would not
 		// actually be checked. Refuse rather than pretend.
-		return "", "", invalid("password must be at most 72 characters")
+		return "", "", invalid("密码最多 72 个字符")
 	}
 	hash, err := HashSecret(password)
 	if err != nil {
@@ -112,7 +112,7 @@ func (s *Service) ChangeAdminPassword(current, next string) error {
 		return ErrBadCredentials
 	}
 	if next == current {
-		return invalid("the new password is the same as the current one")
+		return invalid("新密码不能和当前密码相同")
 	}
 	username, err := s.st.Setting(settingAdminUser)
 	if err != nil {
