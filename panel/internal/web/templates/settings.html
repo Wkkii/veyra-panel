@@ -4,7 +4,6 @@
 <main>
   <h1>设置</h1>
   <div id="settings">
-    {{if .Saved}}<div class="banner ok">{{.Saved}}</div>{{end}}
     <form class="card" hx-post="{{panelPath "/settings"}}" hx-target="#settings" hx-swap="innerHTML">
       <label>面板访问路径
         <input name="access_path" value="{{.AccessPath}}" placeholder="/skypanel" autocomplete="off">
@@ -182,6 +181,7 @@
       <p class="dim" style="margin:.45rem 0 1rem;font-size:.82rem">请输入 <code class="mono">全部断连</code> 后再执行。该操作不能撤回。</p>
       <button class="danger">强制全员更新订阅</button>
     </form>
+    {{if .Saved}}<div class="banner ok">{{.Saved}}</div>{{end}}
   </div>
 </main>
 {{template "foot" .}}
