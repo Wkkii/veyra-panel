@@ -78,8 +78,8 @@ func checkAdminCredentials(username, password string) (string, string, error) {
 	if username == "" {
 		return "", "", invalid("username is required")
 	}
-	if len(password) < 12 {
-		return "", "", invalid("password must be at least 12 characters")
+	if len(password) < 8 {
+		return "", "", invalid("password must be at least 8 characters")
 	}
 	if len(password) > 72 {
 		// bcrypt would truncate silently, so anything past its limit would not
@@ -91,6 +91,38 @@ func checkAdminCredentials(username, password string) (string, string, error) {
 		return "", "", err
 	}
 	return username, hash, nil
+}
+
+// ChangeAdminPassword replaces the administrator password after verifying
+// the current one. This is the settings-page path; SetAdmin remains the
+// command-line recovery that needs no current password because root on the
+// panel host is already proof enough.
+//
+// A wrong current password is ErrBadCredentials, the same answer a wrong
+// login gets, so the caller can feed it into the login lockout. The new
+// password goes through the same length checks as setup, and reusing the
+// current one is refused: a change that changes nothing would still bump
+// the session generation and log every other browser out for no gain.
+func (s *Service) ChangeAdminPassword(current, next string) error {
+	hash, err := s.st.Setting(settingAdminHash)
+	if err != nil {
+		return err
+	}
+	if hash == "" || !CheckSecret(hash, current) {
+		return ErrBadCredentials
+	}
+	if next == current {
+		return invalid("the new password is the same as the current one")
+	}
+	username, err := s.st.Setting(settingAdminUser)
+	if err != nil {
+		return err
+	}
+	_, newHash, err := checkAdminCredentials(username, next)
+	if err != nil {
+		return err
+	}
+	return s.st.SetSetting(settingAdminHash, newHash)
 }
 
 // AdminExists reports whether the first-run setup has happened.

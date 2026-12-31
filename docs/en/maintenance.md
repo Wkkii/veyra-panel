@@ -170,7 +170,7 @@ printf '%s' "$p" | /opt/skysbx/skysbx-panel -db /opt/skysbx/skysbx.db -set-admin
 unset p
 ```
 
-At least 12 characters.
+At least 8 characters.
 
 ### Lost both the phone and the recovery codes
 

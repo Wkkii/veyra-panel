@@ -170,7 +170,7 @@ printf '%s' "$p" | /opt/skysbx/skysbx-panel -db /opt/skysbx/skysbx.db -set-admin
 unset p
 ```
 
-密碼至少 12 個字元。
+密碼至少 8 個字元。
 
 ### 兩步驟驗證的手機和復原碼都遺失了
 

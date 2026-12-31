@@ -149,6 +149,23 @@
       <a href="{{panelPath "/settings/backup"}}"><button type="button">下载备份 .db</button></a>
     </div>
     {{template "totp-card" .}}
+    <form class="card" hx-post="{{panelPath "/settings/password"}}" hx-target="#settings" hx-select="#settings" hx-swap="outerHTML">
+      <h2 style="margin-top:0">修改管理员密码</h2>
+      <p class="dim" style="margin:.2rem 0 .8rem;font-size:.85rem">
+        新密码 8–72 个字符。改完以后<strong>其他已登录的浏览器会被退出</strong>，需要用新密码重新登录；当前浏览器不受影响。
+        当前密码输错会和登录失败一样计数，连续错 10 次会锁定 15 分钟。
+      </p>
+      <label>当前密码
+        <input name="current_password" type="password" required autocomplete="current-password">
+      </label>
+      <label>新密码
+        <input name="new_password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      </label>
+      <label>确认新密码
+        <input name="new_password2" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+      </label>
+      <button style="margin-top:.6rem">修改密码</button>
+    </form>
     <form class="card" hx-post="{{panelPath "/settings/force-subscription-refresh"}}" hx-target="#settings" hx-swap="innerHTML" hx-confirm="这会立即让所有用户的旧节点配置失效，并断开现有连接。用户须更新原订阅后才能恢复。确定继续吗？">
       <h2 style="margin-top:0">强制全员更新订阅</h2>
       <p class="dim" style="margin:.45rem 0 1rem;font-size:.82rem">
