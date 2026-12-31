@@ -7,7 +7,7 @@
   <div class="card">
     <form hx-post="{{panelPath "/setup"}}" hx-target="#err">
       <label>用户名<input name="username" value="admin" required autofocus></label>
-      <label>密码<input name="password" type="password" required
+      <label>密码<input name="password" type="password" required minlength="8"
              placeholder="至少 8 个字符"></label>
       <label>再输一次<input name="password2" type="password" required></label>
       <button>创建</button>
@@ -24,7 +24,7 @@
   <div class="card">
     <form hx-post="{{panelPath "/login"}}" hx-target="#err">
       <label>用户名<input name="username" required autofocus></label>
-      <label>密码<input name="password" type="password" required></label>
+      <label>密码<input name="password" type="password" required minlength="8"></label>
       {{if .TOTP}}
       <label>验证码<input name="code" required autocomplete="one-time-code" inputmode="numeric"
              placeholder="手机上的 6 位数字，或恢复码"></label>
