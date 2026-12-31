@@ -13,6 +13,12 @@
         and let htmx attach it to every POST/PUT/DELETE automatically. */ -}}
 <meta name="csrf-token" content="{{ .CSRFToken }}">
 <script>
+document.addEventListener('htmx:afterSwap', function () {
+  if (document.querySelector('.banner.ok')) {
+    var err = document.getElementById('err');
+    if (err) err.innerHTML = '';
+  }
+});
 document.addEventListener('htmx:configRequest', function (e) {
   var method = (e.detail.verb || '').toUpperCase();
   if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
@@ -224,6 +230,8 @@ button.danger:hover{color:var(--bad);border-color:var(--bad)}
 #err .banner{width:fit-content;max-width:100%}
 #err.err-login{max-width:22rem;padding:0}
 #err.err-login .banner{width:100%;text-align:center}
+@keyframes banner-blink{0%,100%{opacity:1}25%,75%{opacity:.25}}
+.banner.blink{animation:banner-blink .9s ease}
 .banner.ok{background:rgba(62,207,142,.12);border-color:rgba(62,207,142,.4);color:#8ff0c0;width:fit-content;max-width:100%}
 .token{background:rgba(240,160,32,.1);border:1px solid rgba(240,160,32,.35);
        color:#ffd591;padding:.7rem .8rem;border-radius:6px;margin-bottom:1rem}
@@ -393,9 +401,12 @@ code.mono{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dim)
 // rendered as a banner, so route them into the page instead of discarding them.
 document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
+  var same = err.innerHTML === e.detail.xhr.responseText;
   err.innerHTML = e.detail.xhr.responseText;
-  clearTimeout(err._t);
-  err._t = setTimeout(function () { err.innerHTML = ''; }, 3000);
+  if (same) {
+    var b = err.querySelector('.banner');
+    if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); }
+  }
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
@@ -411,9 +422,12 @@ document.body.addEventListener('htmx:beforeSwap', function (e) {
 <script>
 document.body.addEventListener('htmx:responseError', function (e) {
   var err = document.getElementById('err');
+  var same = err.innerHTML === e.detail.xhr.responseText;
   err.innerHTML = e.detail.xhr.responseText;
-  clearTimeout(err._t);
-  err._t = setTimeout(function () { err.innerHTML = ''; }, 3000);
+  if (same) {
+    var b = err.querySelector('.banner');
+    if (b) { b.classList.remove('blink'); void b.offsetWidth; b.classList.add('blink'); }
+  }
 });
 document.body.addEventListener('htmx:beforeSwap', function (e) {
   if (e.detail.xhr.status >= 400) { e.detail.shouldSwap = false; }
